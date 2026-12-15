@@ -4,8 +4,8 @@ import mongoose from 'mongoose';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import User from '../src/models/User.js';
-import { updateProfile } from '../src/controllers/userController.js';
+import User from '../src/modules/users/user.model.js';
+import { updateProfile } from '../src/modules/users/user.controller.js';
 
 function mockRes() {
   return {
@@ -62,12 +62,14 @@ test('ISS-06: updateProfile updates profile fields and valid PNG/WEBP/JPG data U
 
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.name, 'Updated Student');
-    assert.equal(res.body.profileImage, samplePngBase64);
+    assert.match(res.body.profileImage, /^\/uploads\/profile-.*\.png$/);
+    const pngPath = path.resolve(process.cwd(), res.body.profileImage.replace(/^\//, ''));
+    assert.equal(fs.existsSync(pngPath), true);
     assert.equal(res.body.contactNumber, '9876543210');
     assert.equal(res.body.address, 'Dehradun');
     assert.equal(res.body.password, undefined);
 
-    // Also verify WEBP format is accepted
+    // Also verify WEBP format is accepted and replaces previous uploaded file
     const reqWebp = {
       user: { _id: userId },
       body: { profileImage: sampleWebpBase64 }
@@ -75,7 +77,11 @@ test('ISS-06: updateProfile updates profile fields and valid PNG/WEBP/JPG data U
     const resWebp = mockRes();
     await updateProfile(reqWebp, resWebp);
     assert.equal(resWebp.statusCode, 200);
-    assert.equal(resWebp.body.profileImage, sampleWebpBase64);
+    assert.match(resWebp.body.profileImage, /^\/uploads\/profile-.*\.webp$/);
+    const webpPath = path.resolve(process.cwd(), resWebp.body.profileImage.replace(/^\//, ''));
+    assert.equal(fs.existsSync(webpPath), true);
+    assert.equal(fs.existsSync(pngPath), false);
+    fs.rmSync(webpPath, { force: true });
   } finally {
     User.findById = origFindById;
   }
@@ -150,8 +156,8 @@ test('ISS-06: updateProfile rejects base64 images exceeding 2MB and preserves ex
   }
 });
 
-test('ISS-06: server.js allows 4mb JSON payload specifically on /api/users/profile', () => {
-  const serverPath = path.resolve(process.cwd(), 'server.js');
-  const serverSource = fs.readFileSync(serverPath, 'utf8');
-  assert.match(serverSource, /app\.use\(['"]\/api\/users\/profile['"],\s*express\.json\(\{\s*limit:\s*['"]4mb['"]\s*\}\)\)/);
+test('ISS-06: app.js allows 4mb JSON payload specifically on /api/users/profile', () => {
+  const appPath = path.resolve(process.cwd(), 'src', 'app.js');
+  const appSource = fs.readFileSync(appPath, 'utf8');
+  assert.match(appSource, /app\.use\(['"]\/api\/users\/profile['"],\s*express\.json\(\{\s*limit:\s*['"]4mb['"]\s*\}\)\)/);
 });

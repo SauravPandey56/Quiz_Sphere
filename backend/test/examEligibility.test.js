@@ -4,7 +4,7 @@ import {
   buildCandidateEligibilityQuery,
   getDeploymentWindowState,
   isCandidateEligible
-} from '../src/utils/examEligibility.js';
+} from '../src/shared/utils/examEligibility.js';
 
 test('buildCandidateEligibilityQuery preserves all targeting dimensions', () => {
   const query = buildCandidateEligibilityQuery({

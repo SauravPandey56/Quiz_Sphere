@@ -15,169 +15,175 @@ QuizSphere was originally developed as a **college academic project** to simplif
 
 The platform provides a complete online examination system with role-based access for **Administrators**, **Examiners**, and **Candidates**, enabling secure quiz creation, automated evaluation, result analysis, and performance tracking.
 
-The goal is to build a production-ready assessment platform while encouraging contributors to learn and collaborate through open-source development.
-
 ---
 
-## 🚀 Features
+## 🚀 Main Features
 
-### 🔐 Authentication
-- Secure Login & Registration
-- JWT Authentication
-- Password Hashing (bcrypt)
-- Protected Routes
-- Role-Based Access Control (RBAC)
+### 🔐 Authentication & Security
+- JWT Authentication with `passwordChangedAt` token invalidation
+- Password hashing with `bcrypt` and complexity validation
+- Rate-limited login and registration endpoints
+- Role-Based Access Control (`admin`, `examiner`, `candidate`)
+- AES-256-GCM encryption for stored question answers and exam responses
 
 ### 👨‍💼 Admin
-- Manage Users
-- Manage Examiners
-- Manage Candidates
-- Dashboard Analytics
-- View Feedback
-- Monitor Platform Activity
+- User management (create, block/unblock, delete)
+- Course & system configuration (campuses, branches, sections)
+- Quiz approval, scheduling, emergency exam controls (pause, extend, broadcast, terminate)
+- Platform analytics & feedback management
 
 ### 👨‍🏫 Examiner
-- Create Quizzes
-- Add/Edit/Delete Questions
-- Schedule Exams
-- Configure Negative Marking
-- Auto Evaluation
-- View Student Performance
+- 3-step Quiz Creation Wizard (draft, review submission, targeting, negative marking)
+- Encrypted Question Bank editor (`QuestionEditorModal`)
+- Update permission requests for approved/live quizzes
+- Examiner-scoped student & score statistics
 
 ### 👨‍🎓 Candidate
-- Register/Login
-- Attempt Scheduled Quizzes
-- Live Timer
-- Instant Results
-- Performance History
+- Eligibility-filtered upcoming and live exams
+- Environment readiness check & fullscreen proctored exam runner
+- Live countdown timer, question palette, mark-for-review, and debounced autosave with `clientSeq` conflict protection
+- Instant evaluated results, score breakdown, leaderboard, and notifications
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Technology Stack
 
-### Frontend
-- React.js
-- Tailwind CSS
-- Axios
-- React Router
-
-### Backend
-- Node.js
-- Express.js
-
-### Database
-- MongoDB
-
-### Authentication
-- JWT
-- bcrypt
-
-### Tools
-- Git
-- GitHub
-- Postman
+- **Frontend:** React 19, Vite 8, Tailwind CSS 4, React Router 7, Axios, Recharts, Lucide Icons
+- **Backend:** Node.js (ESM), Express 5, Mongoose 9
+- **Database:** MongoDB
+- **Authentication & Security:** JWT (`jsonwebtoken`), `bcryptjs`, Node `crypto` (AES-256-GCM)
+- **Testing & Quality:** Node built-in test runner (`node --test`), ESLint 9
 
 ---
 
-## 📂 Project Structure
+## 🏗️ Architecture Summary
 
-```
-QuizSphere
-│
-├── client
-│   ├── src
-│   ├── public
-│   └── package.json
-│
-├── server
-│   ├── controllers
-│   ├── middleware
-│   ├── models
-│   ├── routes
-│   ├── config
-│   └── package.json
-│
-├── docs
+QuizSphere follows a **Modular Monolith + MVC + Service Layer** architecture:
+- **Backend (`backend/src/`)**: Feature modules under `modules/` (`Routes → Controller → Service → Model`) supported by `shared/` middleware, errors, and utilities.
+- **Frontend (`frontend/src/`)**: Feature modules under `features/` (`pages/`, `components/`, `hooks/`, `services/`) backed by a centralized Axios client (`services/apiClient.js`).
+
+For a detailed breakdown of request lifecycles, exam state transitions, and how to extend the codebase, see [ARCHITECTURE.md](./ARCHITECTURE.md).
+
+---
+
+## 📂 Project Folder Structure
+
+```text
+QuizSphere/
+├── backend/
+│   ├── server.js
+│   ├── scripts/                 # Maintenance CLIs (e.g., migrateProfileImages.js)
+│   ├── test/                    # Backend unit & regression tests
+│   └── src/
+│       ├── app.js               # Express app configuration
+│       ├── config/              # Database connection
+│       ├── routes/              # Central API router
+│       ├── shared/              # Middleware, ServiceError, utilities
+│       └── modules/             # Feature modules (auth, users, courses, quizzes, questions, exam-sessions, etc.)
+├── frontend/
+│   ├── index.html
+│   └── src/
+│       ├── app/                 # AppProviders & AppRoutes
+│       ├── services/            # Centralized apiClient & shared API services
+│       ├── features/            # Feature modules (auth, admin, examiner, candidate, exam, profile, chatbot)
+│       ├── components/          # Shared UI, layout, and common components
+│       ├── context/             # ThemeContext & compatibility wrappers
+│       ├── pages/               # Role dashboard router
+│       └── utils/               # Shared helpers (quizStatus.js)
+├── ARCHITECTURE.md
 ├── README.md
 └── LICENSE
 ```
 
 ---
 
-## ⚙️ Installation
+## ⚙️ Prerequisites & Installation
 
-### Clone the repository
+- **Node.js** (v20+ recommended for `node --test` and ESM support)
+- **npm**
+- **MongoDB** (local instance or MongoDB Atlas connection string)
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/SauravPandey56/QuizApplication.git
+cd QuizSphere
 ```
 
-### Install Frontend
+### 2. Install dependencies
 
 ```bash
-cd client
+cd backend
+npm install
+
+cd ../frontend
 npm install
 ```
 
-### Install Backend
+### 3. Configure Environment Variables
 
-```bash
-cd ../server
-npm install
-```
-
-### Configure Environment Variables
-
-Create a `.env` file inside the server directory.
+Create `backend/.env` based on `backend/.env.example`:
 
 ```env
 PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
+MONGO_URI=mongodb://127.0.0.1:27017/quizsphere
+JWT_SECRET=replace-with-a-long-random-secret
+ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=replace-with-a-strong-bootstrap-password
 ```
 
-### Start Backend
+Optional `frontend/.env`:
+
+```env
+VITE_API_BASE_URL=http://localhost:5000
+```
+
+### 4. Start the Application
+
+**Start Backend (`backend/`):**
 
 ```bash
 npm run dev
 ```
 
-### Start Frontend
+**Start Frontend (`frontend/`):**
 
 ```bash
-cd ../client
-npm start
+npm run dev
 ```
 
 ---
 
-## 📌 Project Status
+## 🧪 Test & Build Commands
 
-This project was initially developed as part of a college academic project and is currently being transformed into a production-ready open-source platform.
+**Backend tests (`backend/`):**
 
-Current development focuses on:
+```bash
+node --test
+```
 
-- Improved project architecture
-- Better documentation
-- Modular codebase
-- Contributor-friendly workflow
-- Feature enhancements
-- Testing and optimization
+**Frontend production build (`frontend/`):**
+
+```bash
+npm run build
+```
+
+**Frontend lint (`frontend/`):**
+
+```bash
+npm run lint
+```
 
 ---
 
-## 🎯 Roadmap
+## 👥 User Roles & Responsibilities
 
-- Improve UI/UX
-- Dark Mode
-- Real-Time Quiz Support
-- AI Question Suggestions
-- Email Notifications
-- Docker Support
-- Unit Testing
-- Analytics Dashboard
-- Multi-language Support
-- Mobile Application
+| Role | Responsibilities |
+| --- | --- |
+| **Admin** | Manages users, courses, and system settings; approves, schedules, and controls live quizzes; reviews feedback. |
+| **Examiner** | Designs quizzes and encrypted question banks, submits quizzes for review, and monitors exam statistics. |
+| **Candidate** | Attempts eligible live exams, completes proctored sessions with autosave, and reviews scores/leaderboards. |
 
 ---
 
@@ -186,7 +192,6 @@ Current development focuses on:
 Contributions are welcome!
 
 You can help by:
-
 - Fixing bugs
 - Improving documentation
 - Enhancing UI/UX
@@ -194,7 +199,7 @@ You can help by:
 - Writing tests
 - Optimizing APIs
 
-Please read the `CONTRIBUTING.md` before submitting a Pull Request.
+Please read `CONTRIBUTING.md` before submitting a Pull Request.
 
 ---
 
@@ -209,7 +214,7 @@ This project is licensed under the **MIT License**.
 **Saurav Pandey**
 
 - GitHub: https://github.com/SauravPandey56
-- LinkedIn: www.linkedin.com/in/sauravpandey56
+- LinkedIn: https://www.linkedin.com/in/sauravpandey56
 
 ---
 

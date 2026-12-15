@@ -5,18 +5,18 @@ import mongoose from 'mongoose';
 // Set up encryption key for imports
 process.env.ENCRYPTION_KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
-import Quiz from '../src/models/Quiz.js';
-import ExamDeployment from '../src/models/ExamDeployment.js';
-import ExamSession from '../src/models/ExamSession.js';
-import Question from '../src/models/Question.js';
-import { getQuizById } from '../src/controllers/quizController.js';
-import { getQuestionsForQuiz } from '../src/controllers/questionController.js';
-import { getAttemptById } from '../src/controllers/sessionController.js';
-import { getUsers, createUserByAdmin } from '../src/controllers/userController.js';
-import User from '../src/models/User.js';
-import quizRoutes from '../src/routes/quizRoutes.js';
-import questionRoutes from '../src/routes/questionRoutes.js';
-import sessionRoutes from '../src/routes/sessionRoutes.js';
+import Quiz from '../src/modules/quizzes/quiz.model.js';
+import ExamDeployment from '../src/modules/quizzes/examDeployment.model.js';
+import ExamSession from '../src/modules/exam-sessions/examSession.model.js';
+import Question from '../src/modules/questions/question.model.js';
+import { getQuizById } from '../src/modules/quizzes/quiz.controller.js';
+import { getQuestionsForQuiz } from '../src/modules/questions/question.controller.js';
+import { getAttemptById } from '../src/modules/exam-sessions/session.controller.js';
+import { getUsers, createUserByAdmin } from '../src/modules/users/user.controller.js';
+import User from '../src/modules/users/user.model.js';
+import quizRoutes from '../src/modules/quizzes/quiz.routes.js';
+import questionRoutes from '../src/modules/questions/question.routes.js';
+import sessionRoutes from '../src/modules/exam-sessions/session.routes.js';
 
 function mockRes() {
   return {

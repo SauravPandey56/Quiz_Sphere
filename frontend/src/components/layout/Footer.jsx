@@ -1,6 +1,6 @@
 import React, { useContext, useState } from 'react';
-import axios from 'axios';
-import { AuthContext } from '../../context/AuthContext';
+import { AuthContext } from '../../features/auth/context/AuthContext';
+import { submitFeedback as submitFeedbackApi } from '../../services/feedbackService';
 import { Mail, Send, MessageSquare } from 'lucide-react';
 import QuizSphereLogo from '../logo/QuizSphereLogo';
 
@@ -17,7 +17,12 @@ const Footer = ({ className = '' }) => {
   const submitFeedback = async (e) => {
     e.preventDefault();
     try {
-      await axios.post('/api/feedbacks', feedback);
+      const payload = {
+        name: user?.name || feedback.name || 'Website Visitor',
+        email: feedback.email,
+        message: feedback.message
+      };
+      await submitFeedbackApi(payload);
       setFeedbackStatus('Feedback sent successfully.');
       setFeedback({ name: user?.name || '', email: user?.email || '', message: '' });
       setTimeout(() => setFeedbackStatus(''), 4000);

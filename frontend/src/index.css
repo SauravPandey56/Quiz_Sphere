@@ -148,7 +148,7 @@ body {
 
 /* Primary Violet and Status Calibration */
 .bg-indigo-600, .bg-indigo-500 {
-  background-color: var(--primary) !important;
+  background-color: var(--primary) ;
 }
 .hover\:bg-indigo-700:hover, .hover\:bg-indigo-600:hover, .hover\:bg-indigo-500:hover {
   background-color: var(--primary-hover) !important;

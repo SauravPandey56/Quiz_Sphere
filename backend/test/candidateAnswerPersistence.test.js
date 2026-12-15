@@ -4,11 +4,11 @@ import mongoose from 'mongoose';
 
 process.env.ENCRYPTION_KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
-import ExamSession from '../src/models/ExamSession.js';
-import ExamDeployment from '../src/models/ExamDeployment.js';
-import Question from '../src/models/Question.js';
-import sessionRoutes from '../src/routes/sessionRoutes.js';
-import { saveAttemptProgress, getAttemptById } from '../src/controllers/sessionController.js';
+import ExamSession from '../src/modules/exam-sessions/examSession.model.js';
+import ExamDeployment from '../src/modules/quizzes/examDeployment.model.js';
+import Question from '../src/modules/questions/question.model.js';
+import sessionRoutes from '../src/modules/exam-sessions/session.routes.js';
+import { saveAttemptProgress, getAttemptById } from '../src/modules/exam-sessions/session.controller.js';
 
 function mockRes() {
   return {

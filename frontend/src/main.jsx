@@ -3,11 +3,9 @@ import { createRoot } from 'react-dom/client';
 import axios from 'axios';
 import './index.css';
 import App from './App.jsx';
-import { AuthProvider } from './context/AuthContext.jsx';
-import { ThemeProvider } from './context/ThemeContext.jsx';
-import ErrorBoundary from './components/layout/ErrorBoundary.jsx';
+import AppProviders from './app/AppProviders.jsx';
 
-// Set up Axios default URL based on environment
+// Keep legacy direct-axios baseURL synchronized until Phase 5 migrates remaining pages.
 axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL || '';
 
 let rootElement = document.getElementById('root');
@@ -19,12 +17,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <ErrorBoundary>
-      <ThemeProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
+    <AppProviders>
+      <App />
+    </AppProviders>
   </StrictMode>
 );

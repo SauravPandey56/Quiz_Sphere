@@ -5,8 +5,8 @@ import mongoose from 'mongoose';
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret-for-auth-middleware';
 
-import User from '../src/models/User.js';
-import { protect, authorize } from '../src/middleware/auth.js';
+import User from '../src/modules/users/user.model.js';
+import { protect, authorize } from '../src/shared/middleware/auth.js';
 
 function mockRes() {
   return {

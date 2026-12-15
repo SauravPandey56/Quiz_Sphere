@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const validKey = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 process.env.ENCRYPTION_KEY = validKey;
-const { decrypt, encrypt, getEncryptionKey } = await import('../src/utils/encryption.js');
+const { decrypt, encrypt, getEncryptionKey } = await import('../src/shared/utils/encryption.js');
 
 test('getEncryptionKey returns exactly 32 bytes for a valid key', () => {
   assert.equal(getEncryptionKey().length, 32);

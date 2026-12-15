@@ -1,27 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Timer as TimerIcon } from 'lucide-react';
 
 const Timer = ({ duration = 0, onTimeUp, size = 18, className = "" }) => {
   const [timeLeft, setTimeLeft] = useState(duration > 0 ? duration : 0);
+  const onTimeUpRef = useRef(onTimeUp);
+  onTimeUpRef.current = onTimeUp;
 
   useEffect(() => {
-    // Sync if duration prop changes externally
-    if (duration > 0) {
-       setTimeLeft(duration);
-    }
+    // Sync external duration changes without resetting on every 1s parent clock update
+    setTimeLeft(prev => {
+      if (duration <= 0) return 0;
+      if (Math.abs(prev - duration) > 1) {
+        return duration;
+      }
+      return prev > 0 ? prev : duration;
+    });
   }, [duration]);
 
   useEffect(() => {
-    if (timeLeft <= 0) {
-      if (onTimeUp) onTimeUp();
-      return;
-    }
-
     const intervalId = setInterval(() => {
       setTimeLeft(prev => {
         if (prev <= 1) {
-          clearInterval(intervalId);
-          if (onTimeUp) onTimeUp();
+          if (prev === 1 && onTimeUpRef.current) {
+            onTimeUpRef.current();
+          }
           return 0;
         }
         return prev - 1;
@@ -29,7 +31,7 @@ const Timer = ({ duration = 0, onTimeUp, size = 18, className = "" }) => {
     }, 1000);
 
     return () => clearInterval(intervalId);
-  }, [timeLeft, onTimeUp]);
+  }, []);
 
   // Fallback if no valid duration
   if (duration === undefined || duration === null) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import ChatWidget from './chatbot/ChatWidget';
+import ChatWidget from '../features/chatbot';
 
 const Chatbot = () => {
   return <ChatWidget />;
