@@ -15,20 +15,20 @@ export const ProgressBar = ({
   const percentage = Math.min(100, Math.max(0, max > 0 ? (value / max) * 100 : 0));
 
   const variantStyles = {
-    primary: 'bg-gradient-to-r from-[#7C5CFF] to-[#4F8CFF]',
-    gold: 'bg-gradient-to-r from-[#F5C451] to-[#E8A33D]',
-    success: 'bg-gradient-to-r from-[#34D399] to-[#059669]',
+    primary: 'bg-gradient-to-r from-[#16A085] to-[#16A085]',
+    gold: 'bg-gradient-to-r from-[#E5C6A0] to-[#C9955E]',
+    success: 'bg-gradient-to-r from-[#16A085] to-[#0F7A65]',
   };
 
   return (
     <div className={`w-full space-y-1.5 ${className}`}>
       {(showLabel || label) && (
         <div className="flex justify-between items-center text-xs font-semibold">
-          <span className="text-[#94A3B8]">{label}</span>
-          <span className="text-[#F1F5F9] font-mono">{Math.round(percentage)}%</span>
+          <span className="text-[#9AA39F]">{label}</span>
+          <span className="text-[#EFF1F0] font-mono">{Math.round(percentage)}%</span>
         </div>
       )}
-      <div className={`w-full bg-[#1C2540] rounded-full overflow-hidden border border-[#2A3556]/50 ${height}`}>
+      <div className={`w-full bg-[#18302A] rounded-full overflow-hidden border border-[#24413A]/50 ${height}`}>
         <div
           className={`h-full rounded-full transition-all duration-300 ease-out ${variantStyles[variant] || variantStyles.primary}`}
           style={{ width: `${percentage}%` }}

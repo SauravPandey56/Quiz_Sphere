@@ -24,7 +24,7 @@ export const Button = React.forwardRef(({
   type = 'button',
   ...props
 }, ref) => {
-  const baseStyles = 'inline-flex items-center justify-center font-semibold transition-all duration-200 select-none outline-none focus-visible:ring-2 focus-visible:ring-[#7C5CFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1020] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-[0.98]';
+  const baseStyles = 'inline-flex items-center justify-center font-semibold transition-all duration-200 select-none outline-none focus-visible:ring-2 focus-visible:ring-[#16A085] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1714] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-[0.98]';
 
   const sizeStyles = {
     sm: 'text-xs px-3 py-1.5 rounded-[10px] gap-1.5',
@@ -33,12 +33,12 @@ export const Button = React.forwardRef(({
   };
 
   const variantStyles = {
-    primary: 'bg-gradient-to-r from-[#7C5CFF] to-[#4F8CFF] text-white hover:from-[#6B4DE6] hover:to-[#3F7CE6] shadow-[0_4px_16px_rgba(124,92,255,0.25)] hover:shadow-[0_6px_20px_rgba(124,92,255,0.35)] hover:-translate-y-0.5',
-    secondary: 'bg-[#1C2540] text-[#F1F5F9] border border-[#2A3556] hover:bg-[#232F52] hover:border-[#384670]',
-    outline: 'bg-transparent text-[#F1F5F9] border border-[#2A3556] hover:bg-[#131A2E] hover:border-[#384670]',
-    ghost: 'bg-transparent text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#1C2540]/60',
-    danger: 'bg-[#FB7185]/10 text-[#FB7185] border border-[#FB7185]/20 hover:bg-[#FB7185]/20 hover:border-[#FB7185]/40',
-    gold: 'bg-gradient-to-r from-[#F5C451] to-[#E8A33D] text-[#0B1020] font-bold hover:brightness-105 shadow-[0_4px_16px_rgba(245,196,81,0.25)] hover:-translate-y-0.5',
+    primary: 'bg-[#0F7A65] text-white hover:bg-[#0C6251] shadow-[0_4px_16px_rgba(22,160,133,0.25)] hover:shadow-[0_6px_20px_rgba(22,160,133,0.35)] hover:-translate-y-0.5',
+    secondary: 'bg-[#18302A] text-[#EFF1F0] border border-[#24413A] hover:bg-[#1F3B34] hover:border-[#2F5248]',
+    outline: 'bg-transparent text-[#EFF1F0] border border-[#24413A] hover:bg-[#11211D] hover:border-[#2F5248]',
+    ghost: 'bg-transparent text-[#9AA39F] hover:text-[#EFF1F0] hover:bg-[#18302A]/60',
+    danger: 'bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/20 hover:bg-[#DC2626]/20 hover:border-[#DC2626]/40',
+    gold: 'bg-gradient-to-r from-[#E5C6A0] to-[#C9955E] text-[#0B1714] font-bold hover:brightness-105 shadow-[0_4px_16px_rgba(229,198,160,0.25)] hover:-translate-y-0.5',
   };
 
   const iconSizes = {

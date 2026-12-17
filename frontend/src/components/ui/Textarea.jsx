@@ -21,9 +21,9 @@ export const Textarea = React.forwardRef(({
       {label && (
         <label
           htmlFor={generatedId}
-          className="block text-xs font-semibold text-[#94A3B8] uppercase tracking-wider pl-0.5"
+          className="block text-xs font-semibold text-[#9AA39F] uppercase tracking-wider pl-0.5"
         >
-          {label} {required && <span className="text-[#FB7185]">*</span>}
+          {label} {required && <span className="text-[#DC2626]">*</span>}
         </label>
       )}
 
@@ -33,16 +33,16 @@ export const Textarea = React.forwardRef(({
         rows={rows}
         disabled={disabled}
         required={required}
-        className={`w-full bg-[#1C2540]/60 text-[#F1F5F9] border rounded-[12px] p-3 text-sm transition-all duration-200 outline-none placeholder-[#64748B] resize-y focus:border-[#7C5CFF] focus:ring-2 focus:ring-[#7C5CFF]/20 disabled:opacity-50 disabled:cursor-not-allowed ${
-          error ? 'border-[#FB7185] focus:border-[#FB7185] focus:ring-[#FB7185]/20' : 'border-[#2A3556]'
+        className={`w-full bg-[#18302A]/60 text-[#EFF1F0] border rounded-[12px] p-3 text-sm transition-all duration-200 outline-none placeholder-[#6E7873] resize-y focus:border-[#16A085] focus:ring-2 focus:ring-[#16A085]/20 disabled:opacity-50 disabled:cursor-not-allowed ${
+          error ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/20' : 'border-[#24413A]'
         } ${className}`}
         {...props}
       />
 
       {error ? (
-        <p className="text-xs text-[#FB7185] font-medium pl-0.5 animate-fadeIn">{error}</p>
+        <p className="text-xs text-[#DC2626] font-medium pl-0.5 animate-fadeIn">{error}</p>
       ) : helperText ? (
-        <p className="text-xs text-[#64748B] pl-0.5">{helperText}</p>
+        <p className="text-xs text-[#6E7873] pl-0.5">{helperText}</p>
       ) : null}
     </div>
   );

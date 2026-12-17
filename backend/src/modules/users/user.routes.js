@@ -5,7 +5,9 @@ import {
   toggleBlockUser,
   getGlobalPerformance,
   updateProfile,
-  createUserByAdmin
+  createUserByAdmin,
+  correctAcademicDetails,
+  getAcademicDetailHistory
 } from './user.controller.js';
 import { protect, authorize } from '../../shared/middleware/auth.js';
 
@@ -28,6 +30,12 @@ router.route('/performance')
 
 router.route('/:id')
   .delete(deleteUser);
+
+// E-07: admin-only correction of a candidate's campus/branch/semester/section,
+// with an audit trail.
+router.route('/:id/academic-details')
+  .put(correctAcademicDetails);
+router.get('/:id/academic-details/history', getAcademicDetailHistory);
 
 router.route('/:id/toggle-block')
   .put(toggleBlockUser);

@@ -1,4 +1,5 @@
 import apiClient from '../../../services/apiClient';
+import { fetchAllQuizzes } from '../../../services/fetchAllQuizzes';
 
 export const fetchUsers = async () => {
   const { data } = await apiClient.get('/api/users');
@@ -25,10 +26,7 @@ export const deleteUserById = async (id) => {
   return data;
 };
 
-export const fetchAdminQuizzes = async () => {
-  const { data } = await apiClient.get('/api/quizzes');
-  return data.quizzes;
-};
+export const fetchAdminQuizzes = () => fetchAllQuizzes(apiClient);
 
 export const approveQuizById = async (id) => {
   const { data } = await apiClient.put(`/api/quizzes/${id}/approve`);
@@ -52,5 +50,16 @@ export const handleQuizPermission = async (quizId, status) => {
 
 export const deleteQuizById = async (id) => {
   const { data } = await apiClient.delete(`/api/quizzes/${id}`);
+  return data;
+};
+
+// E-07: admin-only correction of a candidate's campus/branch/semester/section.
+export const correctAcademicDetails = async (id, payload) => {
+  const { data } = await apiClient.put(`/api/users/${id}/academic-details`, payload);
+  return data;
+};
+
+export const fetchAcademicDetailHistory = async (id) => {
+  const { data } = await apiClient.get(`/api/users/${id}/academic-details/history`);
   return data;
 };

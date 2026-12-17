@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit';
+import { getLoginLimits } from '../../config/security.js';
 
 /**
  * NEW-SEC-01 — Authentication rate limiter.
@@ -27,6 +28,30 @@ export const authLimiter = rateLimit({
   skipSuccessfulRequests: true,
 
   // Generic 429 response — deliberately vague to avoid enumeration.
+  message: {
+    message: 'Too many requests, please try again later.',
+  },
+});
+
+/**
+ * Phase F (B-0): flood ceiling for POST /api/auth/login.
+ *
+ * Login no longer uses `authLimiter`. That limiter counts every request on
+ * arrival and only forgives successes after they finish, so more than 5
+ * concurrent logins from one shared IP (a campus/NAT network) were refused,
+ * and each refusal stayed counted, locking the whole IP out for 15 minutes.
+ *
+ * Failed-password brute force is now throttled per account + IP inside the
+ * login service (MongoDB-backed, shared across instances). This limiter only
+ * caps raw request volume per IP, high enough for a full exam room behind
+ * one address (LOGIN_MAX_REQUESTS_PER_IP, default 5000 per window).
+ */
+const loginLimits = getLoginLimits();
+export const loginFloodLimiter = rateLimit({
+  windowMs: loginLimits.windowMinutes * 60 * 1000,
+  max: loginLimits.maxRequestsPerIp,
+  standardHeaders: true,
+  legacyHeaders: false,
   message: {
     message: 'Too many requests, please try again later.',
   },

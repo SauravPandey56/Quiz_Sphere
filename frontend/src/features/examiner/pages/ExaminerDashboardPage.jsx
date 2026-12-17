@@ -125,14 +125,14 @@ const ExaminerDashboardPage = () => {
               <span className="text-sm font-bold text-slate-700 leading-tight">
                 {user.name}
               </span>
-              <span className="text-[10px] uppercase font-bold tracking-widest text-[#06B6D4]">
+              <span className="text-[10px] uppercase font-bold tracking-widest text-[#E5C6A0]">
                 Examiner
               </span>
             </div>
             <UserAvatar
               src={user.profileImage}
               name={user.name}
-              className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-cyan-400 text-white font-bold shadow-md group-hover:scale-105 transition-transform"
+              className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-brand-400 text-white font-bold shadow-md group-hover:scale-105 transition-transform"
             />
           </div>
         }
@@ -156,10 +156,10 @@ const ExaminerDashboardPage = () => {
                       {quizzes.length}
                     </h3>
                   </div>
-                  <div className="w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center group-hover:bg-indigo-600 transition-colors">
+                  <div className="w-12 h-12 rounded-xl bg-brand-100 flex items-center justify-center group-hover:bg-brand-600 transition-colors">
                     <FileText
                       size={24}
-                      className="text-indigo-600 group-hover:text-white"
+                      className="text-brand-600 group-hover:text-white"
                     />
                   </div>
                 </div>
@@ -175,18 +175,18 @@ const ExaminerDashboardPage = () => {
                     <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">
                       Active Quizzes
                     </p>
-                    <h3 className="text-3xl font-black text-emerald-700">
+                    <h3 className="text-3xl font-black text-brand-700">
                       {stats.totalActive}
                     </h3>
                   </div>
-                  <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center group-hover:bg-emerald-600 transition-colors">
+                  <div className="w-12 h-12 rounded-xl bg-brand-100 flex items-center justify-center group-hover:bg-brand-600 transition-colors">
                     <CheckCircle
                       size={24}
-                      className="text-emerald-600 group-hover:text-white"
+                      className="text-brand-600 group-hover:text-white"
                     />
                   </div>
                 </div>
-                <div className="text-sm font-medium text-emerald-700 bg-emerald-100 border border-emerald-200 inline-block px-2 py-1 rounded">
+                <div className="text-sm font-medium text-brand-700 bg-brand-100 border border-brand-200 inline-block px-2 py-1 rounded">
                   Live for targeting
                 </div>
               </div>
@@ -202,14 +202,14 @@ const ExaminerDashboardPage = () => {
                       {stats.totalStudents}
                     </h3>
                   </div>
-                  <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center group-hover:bg-purple-600 transition-colors">
+                  <div className="w-12 h-12 rounded-xl bg-brand-100 flex items-center justify-center group-hover:bg-brand-600 transition-colors">
                     <Activity
                       size={24}
-                      className="text-purple-600 group-hover:text-white"
+                      className="text-brand-600 group-hover:text-white"
                     />
                   </div>
                 </div>
-                <div className="text-sm font-medium text-purple-700 bg-purple-100 border border-purple-200 inline-block px-2 py-1 rounded">
+                <div className="text-sm font-medium text-brand-700 bg-brand-100 border border-brand-200 inline-block px-2 py-1 rounded">
                   Unique candidates
                 </div>
               </div>
@@ -221,14 +221,14 @@ const ExaminerDashboardPage = () => {
                     <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">
                       Average Score
                     </p>
-                    <h3 className="text-3xl font-black text-cyan-700">
+                    <h3 className="text-3xl font-black text-brand-700">
                       {stats.avgScore}
                     </h3>
                   </div>
-                  <div className="w-12 h-12 rounded-xl bg-cyan-100 flex items-center justify-center group-hover:bg-cyan-500 transition-colors">
+                  <div className="w-12 h-12 rounded-xl bg-brand-100 flex items-center justify-center group-hover:bg-brand-500 transition-colors">
                     <Award
                       size={24}
-                      className="text-cyan-600 group-hover:text-white"
+                      className="text-brand-600 group-hover:text-white"
                     />
                   </div>
                 </div>
@@ -252,7 +252,7 @@ const ExaminerDashboardPage = () => {
               </div>
               <button
                 onClick={() => setActiveTab("create")}
-                className="mt-6 md:mt-0 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-500/40 transition-transform active:scale-95 flex items-center"
+                className="mt-6 md:mt-0 bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-brand-500/40 transition-transform active:scale-95 flex items-center"
               >
                 Launch Wizard
                 <PlusCircle className="ml-2 w-5 h-5" />
@@ -296,7 +296,7 @@ const ExaminerDashboardPage = () => {
                       >
                         {quiz.title}
                       </h3>
-                      <div className="text-xs font-semibold text-indigo-600 flex items-center mt-0.5">
+                      <div className="text-xs font-semibold text-brand-600 flex items-center mt-0.5">
                         <BookOpen size={12} className="mr-1" />{" "}
                         {quiz.course?.name || "Unknown Course"}
                       </div>
@@ -308,14 +308,14 @@ const ExaminerDashboardPage = () => {
                           : quiz.state === "COMPLETED"
                             ? "bg-slate-100 text-slate-500 border-slate-200"
                             : quiz.state === "UPCOMING"
-                              ? "bg-cyan-50 text-cyan-600 border-cyan-200"
+                              ? "bg-brand-50 text-brand-600 border-brand-200"
                               : quiz.state === "SCHEDULED"
-                                ? "bg-blue-50 text-blue-600 border-blue-200"
+                                ? "bg-brand-50 text-brand-600 border-brand-200"
                                 : quiz.state === "APPROVED"
-                                  ? "bg-emerald-50 text-emerald-600 border-emerald-200"
+                                  ? "bg-brand-50 text-brand-600 border-brand-200"
                                   : quiz.state === "REVIEW"
-                                    ? "bg-amber-50 text-amber-600 border-amber-200"
-                                    : "bg-orange-50 text-orange-600 border-orange-200"
+                                    ? "bg-champagne-50 text-champagne-600 border-champagne-200"
+                                    : "bg-champagne-50 text-champagne-600 border-champagne-200"
                       }`}
                     >
                       {quiz.state || quiz.status}
@@ -335,7 +335,7 @@ const ExaminerDashboardPage = () => {
                     </div>
                     <div className="bg-slate-50/50 p-2.5 rounded-xl border border-slate-100 flex flex-col justify-center items-center text-center">
                       <Target size={16} className="text-slate-400 mb-1" />
-                      <span className="font-bold text-indigo-600">
+                      <span className="font-bold text-brand-600">
                         {quiz.totalMarks}
                       </span>
                       <span className="text-[10px] text-slate-400 uppercase tracking-widest mt-0.5">
@@ -365,7 +365,7 @@ const ExaminerDashboardPage = () => {
                       }
                       className="flex-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg py-2 text-xs font-bold shadow-sm transition-colors flex items-center justify-center"
                     >
-                      <Layers size={14} className="mr-1.5 text-indigo-500" />{" "}
+                      <Layers size={14} className="mr-1.5 text-brand-500" />{" "}
                       Content
                     </button>
 
@@ -388,7 +388,7 @@ const ExaminerDashboardPage = () => {
                     ) : (
                       <button
                         onClick={() => handleRequestPermission(quiz._id)}
-                        className="flex-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg py-2 text-xs font-bold shadow-sm transition-colors flex items-center justify-center"
+                        className="flex-1 bg-champagne-50 hover:bg-champagne-100 text-champagne-700 border border-champagne-200 rounded-lg py-2 text-xs font-bold shadow-sm transition-colors flex items-center justify-center"
                       >
                         <Shield size={14} className="mr-1.5" /> Request
                       </button>
@@ -396,7 +396,7 @@ const ExaminerDashboardPage = () => {
                     {quiz.status === "DRAFT" && (
                       <button
                         onClick={() => submitForReview(quiz._id)}
-                        className="w-[80px] flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 rounded-lg shadow-sm transition-colors text-[11px] font-bold"
+                        className="w-[80px] flex items-center justify-center bg-brand-50 hover:bg-brand-100 text-brand-600 border border-brand-200 rounded-lg shadow-sm transition-colors text-[11px] font-bold"
                         title="Submit for Review"
                       >
                         Submit
@@ -427,12 +427,12 @@ const ExaminerDashboardPage = () => {
               {[1, 2, 3, 4].map((step) => (
                 <div key={step} className="flex flex-col items-center">
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-md transition-all duration-300 ${wizardStep >= step ? "bg-gradient-to-r from-indigo-600 to-cyan-500 text-white scale-110 shadow-indigo-500/30" : "bg-white text-slate-400 border border-slate-200"}`}
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-md transition-all duration-300 ${wizardStep >= step ? "bg-gradient-to-r from-brand-600 to-brand-500 text-white scale-110 shadow-brand-500/30" : "bg-white text-slate-400 border border-slate-200"}`}
                   >
                     {wizardStep > step ? <CheckCircle size={18} /> : step}
                   </div>
                   <span
-                    className={`text-[10px] font-bold uppercase tracking-widest mt-3 transition-colors ${wizardStep >= step ? "text-indigo-600" : "text-slate-400"}`}
+                    className={`text-[10px] font-bold uppercase tracking-widest mt-3 transition-colors ${wizardStep >= step ? "text-brand-600" : "text-slate-400"}`}
                   >
                     {step === 1
                       ? "Identity"
@@ -452,7 +452,7 @@ const ExaminerDashboardPage = () => {
               {wizardStep === 1 && (
                 <div className="space-y-6 animate-slide-left">
                   <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center">
-                    <FileText className="mr-2 text-indigo-500" /> Stage 1: Core
+                    <FileText className="mr-2 text-brand-500" /> Stage 1: Core
                     Characteristics
                   </h3>
                   <div>
@@ -465,16 +465,16 @@ const ExaminerDashboardPage = () => {
                       value={formData.title}
                       onChange={handleChange}
                       placeholder="E.g. Computer Networks Midterm"
-                      className="w-full px-5 py-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-shadow shadow-sm"
+                      className="w-full px-5 py-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-shadow shadow-sm"
                     />
                   </div>
 
-                  <div className="bg-indigo-50/50 border border-indigo-100 p-5 rounded-xl block">
+                  <div className="bg-brand-50/50 border border-brand-100 p-5 rounded-xl block">
                     <div className="flex justify-between items-center mb-4">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-indigo-800">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-brand-800">
                         Assign Subject / Course
                       </label>
-                      <label className="text-xs text-indigo-600 flex items-center cursor-pointer font-bold hover:underline bg-white px-2 py-1 rounded shadow-sm border border-indigo-200">
+                      <label className="text-xs text-brand-600 flex items-center cursor-pointer font-bold hover:underline bg-white px-2 py-1 rounded shadow-sm border border-brand-200">
                         <input
                           type="checkbox"
                           checked={isNewCourse}
@@ -491,7 +491,7 @@ const ExaminerDashboardPage = () => {
                         required
                         value={newCourseName}
                         onChange={(e) => setNewCourseName(e.target.value)}
-                        className="w-full px-5 py-3 bg-white border border-indigo-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+                        className="w-full px-5 py-3 bg-white border border-brand-300 rounded-xl outline-none focus:ring-2 focus:ring-brand-500 shadow-sm"
                       />
                     ) : (
                       <select
@@ -523,7 +523,7 @@ const ExaminerDashboardPage = () => {
                       value={formData.description}
                       onChange={handleChange}
                       placeholder="Brief details about the quiz logic..."
-                      className="w-full px-5 py-3.5 bg-white border border-slate-200 rounded-xl outline-none resize-none shadow-sm focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-5 py-3.5 bg-white border border-slate-200 rounded-xl outline-none resize-none shadow-sm focus:ring-2 focus:ring-brand-500"
                       rows="3"
                     ></textarea>
                   </div>
@@ -534,10 +534,10 @@ const ExaminerDashboardPage = () => {
               {wizardStep === 2 && (
                 <div className="space-y-6 animate-slide-left">
                   <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center">
-                    <Target className="mr-2 text-cyan-500" /> Stage 2:
+                    <Target className="mr-2 text-brand-500" /> Stage 2:
                     Demographic Isolation
                   </h3>
-                  <p className="text-sm text-slate-500 mb-8 border-l-4 border-cyan-500 pl-3">
+                  <p className="text-sm text-slate-500 mb-8 border-l-4 border-brand-500 pl-3">
                     Leave parameters empty to allow "Any" connection. Defining
                     specific traits locks access to exactly those candidates.
                   </p>
@@ -630,7 +630,7 @@ const ExaminerDashboardPage = () => {
               {wizardStep === 3 && (
                 <div className="space-y-6 animate-slide-left">
                   <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center">
-                    <Shield className="mr-2 text-purple-500" /> Stage 3:
+                    <Shield className="mr-2 text-brand-500" /> Stage 3:
                     Limitations & Rules
                   </h3>
 
@@ -650,7 +650,7 @@ const ExaminerDashboardPage = () => {
                           required
                           value={formData.duration}
                           onChange={handleChange}
-                          className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl shadow-sm outline-none focus:ring-2 focus:ring-purple-500"
+                          className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl shadow-sm outline-none focus:ring-2 focus:ring-brand-500"
                         />
                         <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-medium text-sm">
                           Minutes
@@ -696,18 +696,18 @@ const ExaminerDashboardPage = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center space-x-3 p-4 bg-indigo-50/50 border border-indigo-100 rounded-xl shadow-sm mt-4">
+                  <div className="flex items-center space-x-3 p-4 bg-brand-50/50 border border-brand-100 rounded-xl shadow-sm mt-4">
                     <input
                       type="checkbox"
                       id="retake"
                       name="allowRetake"
                       checked={formData.allowRetake}
                       onChange={handleChange}
-                      className="w-5 h-5 text-indigo-600 rounded border-indigo-300 focus:ring-indigo-500 cursor-pointer"
+                      className="w-5 h-5 text-brand-600 rounded border-brand-300 focus:ring-brand-500 cursor-pointer"
                     />
                     <label
                       htmlFor="retake"
-                      className="text-sm font-bold text-indigo-900 cursor-pointer select-none"
+                      className="text-sm font-bold text-brand-900 cursor-pointer select-none"
                     >
                       Grant Candidates standard permission to attempt this
                       module multiple times.
@@ -720,7 +720,7 @@ const ExaminerDashboardPage = () => {
               {wizardStep === 4 && (
                 <div className="space-y-6 animate-slide-left">
                   <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center">
-                    <Award className="mr-2 text-emerald-500" /> Stage 4:
+                    <Award className="mr-2 text-brand-500" /> Stage 4:
                     Execution Policy
                   </h3>
 
@@ -740,7 +740,7 @@ const ExaminerDashboardPage = () => {
                           required
                           value={formData.totalMarks}
                           onChange={handleChange}
-                          className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl shadow-sm outline-none focus:ring-2 focus:ring-emerald-500"
+                          className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl shadow-sm outline-none focus:ring-2 focus:ring-brand-500"
                         />
                       </div>
                       <p className="text-[10px] text-slate-400 mt-2 font-medium">
@@ -773,16 +773,16 @@ const ExaminerDashboardPage = () => {
                     </div>
                   </div>
 
-                  <div className="flex bg-emerald-50 border border-emerald-200 rounded-xl p-5 mb-8">
+                  <div className="flex bg-brand-50 border border-brand-200 rounded-xl p-5 mb-8">
                     <CheckCircle
-                      className="text-emerald-500 mr-3 shrink-0"
+                      className="text-brand-500 mr-3 shrink-0"
                       size={24}
                     />
                     <div>
-                      <h4 className="text-sm font-bold text-emerald-800 mb-1">
+                      <h4 className="text-sm font-bold text-brand-800 mb-1">
                         Validation Verified!
                       </h4>
-                      <p className="text-xs text-emerald-700/80">
+                      <p className="text-xs text-brand-700/80">
                         You have mapped all core parameters required to compile
                         a QuizSphere logical construct. Compile the quiz to push
                         it into your Drafts folder where you can inject
@@ -814,7 +814,7 @@ const ExaminerDashboardPage = () => {
                       if (formData.title) setWizardStep(wizardStep + 1);
                       else alert("Payload title missing!");
                     }}
-                    className="bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white px-8 py-2.5 rounded-xl font-bold shadow-lg shadow-indigo-500/30 transition-transform active:scale-95 flex items-center"
+                    className="bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white px-8 py-2.5 rounded-xl font-bold shadow-lg shadow-brand-500/30 transition-transform active:scale-95 flex items-center"
                   >
                     Progress Forward <ChevronRight size={18} className="ml-1" />
                   </button>
@@ -832,7 +832,7 @@ const ExaminerDashboardPage = () => {
                       type="button"
                       disabled={isSubmittingQuiz}
                       onClick={() => submitQuizCreation(true)}
-                      className="bg-gradient-to-r from-emerald-500 to-emerald-400 hover:from-emerald-400 hover:to-emerald-300 text-white px-8 py-2.5 rounded-xl font-bold shadow-lg shadow-emerald-500/30 transition-transform active:scale-95 flex items-center disabled:opacity-50"
+                      className="bg-gradient-to-r from-brand-500 to-brand-400 hover:from-brand-400 hover:to-brand-300 text-white px-8 py-2.5 rounded-xl font-bold shadow-lg shadow-brand-500/30 transition-transform active:scale-95 flex items-center disabled:opacity-50"
                     >
                       {isSubmittingQuiz ? "Submitting..." : "Submit for Review"}{" "}
                       <Award size={18} className="ml-2" />
@@ -869,8 +869,8 @@ const ExaminerDashboardPage = () => {
                       {quizzes.length}
                     </h3>
                   </div>
-                  <div className="w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center">
-                    <FileText size={24} className="text-indigo-600" />
+                  <div className="w-12 h-12 rounded-xl bg-brand-100 flex items-center justify-center">
+                    <FileText size={24} className="text-brand-600" />
                   </div>
                 </div>
               </div>
@@ -882,12 +882,12 @@ const ExaminerDashboardPage = () => {
                     <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">
                       Active Quizzes
                     </p>
-                    <h3 className="text-3xl font-black text-emerald-700">
+                    <h3 className="text-3xl font-black text-brand-700">
                       {stats.totalActive}
                     </h3>
                   </div>
-                  <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
-                    <CheckCircle size={24} className="text-emerald-600" />
+                  <div className="w-12 h-12 rounded-xl bg-brand-100 flex items-center justify-center">
+                    <CheckCircle size={24} className="text-brand-600" />
                   </div>
                 </div>
               </div>
@@ -903,8 +903,8 @@ const ExaminerDashboardPage = () => {
                       {stats.totalStudents}
                     </h3>
                   </div>
-                  <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
-                    <Activity size={24} className="text-purple-600" />
+                  <div className="w-12 h-12 rounded-xl bg-brand-100 flex items-center justify-center">
+                    <Activity size={24} className="text-brand-600" />
                   </div>
                 </div>
               </div>
@@ -916,12 +916,12 @@ const ExaminerDashboardPage = () => {
                     <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">
                       Average Score
                     </p>
-                    <h3 className="text-3xl font-black text-cyan-700">
+                    <h3 className="text-3xl font-black text-brand-700">
                       {stats.avgScore}
                     </h3>
                   </div>
-                  <div className="w-12 h-12 rounded-xl bg-cyan-100 flex items-center justify-center">
-                    <Award size={24} className="text-cyan-600" />
+                  <div className="w-12 h-12 rounded-xl bg-brand-100 flex items-center justify-center">
+                    <Award size={24} className="text-brand-600" />
                   </div>
                 </div>
               </div>
@@ -930,7 +930,7 @@ const ExaminerDashboardPage = () => {
             <div className="bg-white/70 backdrop-blur-xl border border-white/50 rounded-3xl p-8 shadow-xl text-center flex flex-col items-center justify-center min-h-[300px]">
               <Activity
                 size={48}
-                className="text-indigo-300 mb-4 animate-pulse"
+                className="text-brand-300 mb-4 animate-pulse"
               />
               <h2 className="text-xl font-bold text-slate-800 mb-2">
                 Deep Analytics Initializing
@@ -958,7 +958,7 @@ const ExaminerDashboardPage = () => {
             </div>
 
             <div className="bg-white/70 backdrop-blur-xl border border-white/50 rounded-[32px] p-8 lg:p-12 shadow-xl relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-[80px] pointer-events-none"></div>
+              <div className="absolute top-0 right-0 w-64 h-64 bg-brand-500/10 rounded-full blur-[80px] pointer-events-none"></div>
 
               <form
                 className="relative z-10 space-y-6"
@@ -997,7 +997,7 @@ const ExaminerDashboardPage = () => {
                     <select
                       value={feedbackCategory}
                       onChange={(e) => setFeedbackCategory(e.target.value)}
-                      className="w-full bg-white border border-slate-200 text-slate-800 font-medium rounded-xl px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 shadow-inner transition-all appearance-none"
+                      className="w-full bg-white border border-slate-200 text-slate-800 font-medium rounded-xl px-4 py-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200 shadow-inner transition-all appearance-none"
                       required
                     >
                       <option value="">Select diagnostic class...</option>
@@ -1017,7 +1017,7 @@ const ExaminerDashboardPage = () => {
                           key={star}
                           onClick={() => setFeedbackRating(star)}
                           type="button"
-                          className={`w-10 h-10 rounded-lg border-2 flex items-center justify-center font-bold transition-all hover:scale-110 shadow-sm ${feedbackRating >= star ? (feedbackRating >= 4 ? "border-[#06B6D4] bg-[#06B6D4] text-white" : "border-indigo-400 bg-indigo-400 text-white") : "border-slate-200 text-slate-400 hover:border-indigo-200 hover:text-indigo-400"}`}
+                          className={`w-10 h-10 rounded-lg border-2 flex items-center justify-center font-bold transition-all hover:scale-110 shadow-sm ${feedbackRating >= star ? (feedbackRating >= 4 ? "border-[#E5C6A0] bg-[#E5C6A0] text-white" : "border-brand-400 bg-brand-400 text-white") : "border-slate-200 text-slate-400 hover:border-brand-200 hover:text-brand-400"}`}
                         >
                           {star}
                         </button>
@@ -1034,7 +1034,7 @@ const ExaminerDashboardPage = () => {
                     value={feedbackMessage}
                     onChange={(e) => setFeedbackMessage(e.target.value)}
                     rows="4"
-                    className="w-full bg-white border border-slate-200 text-slate-800 font-medium rounded-xl px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 shadow-inner resize-none transition-all"
+                    className="w-full bg-white border border-slate-200 text-slate-800 font-medium rounded-xl px-4 py-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200 shadow-inner resize-none transition-all"
                     placeholder="Describe your experience or outline reproduction steps..."
                     required
                   ></textarea>
@@ -1044,7 +1044,7 @@ const ExaminerDashboardPage = () => {
                   <button
                     type="submit"
                     disabled={isSubmittingFeedback}
-                    className="bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-extrabold py-3.5 px-8 rounded-xl shadow-[0_0_20px_rgba(79,70,229,0.3)] transition-all transform hover:-translate-y-1 active:scale-[0.98] w-full sm:w-auto disabled:opacity-70 disabled:hover:translate-y-0 text-center"
+                    className="bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white font-extrabold py-3.5 px-8 rounded-xl shadow-[0_0_20px_rgba(22,160,133,0.3)] transition-all transform hover:-translate-y-1 active:scale-[0.98] w-full sm:w-auto disabled:opacity-70 disabled:hover:translate-y-0 text-center"
                   >
                     {isSubmittingFeedback
                       ? "Transmitting..."
@@ -1075,11 +1075,11 @@ const ExaminerDashboardPage = () => {
                 href="https://www.linkedin.com/in/sauravpandey56"
                 target="_blank"
                 rel="noreferrer"
-                className="bg-white/70 backdrop-blur-xl border border-blue-100 rounded-3xl p-8 hover:bg-white hover:border-blue-500 hover:shadow-[0_20px_40px_rgba(59,130,246,0.15)] transition-all duration-300 transform hover:-translate-y-2 group text-center block"
+                className="bg-white/70 backdrop-blur-xl border border-brand-100 rounded-3xl p-8 hover:bg-white hover:border-brand-500 hover:shadow-[0_20px_40px_rgba(22,160,133,0.15)] transition-all duration-300 transform hover:-translate-y-2 group text-center block"
               >
-                <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:bg-blue-500 transition-all duration-300">
+                <div className="w-16 h-16 bg-brand-50 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:bg-brand-500 transition-all duration-300">
                   <svg
-                    className="w-8 h-8 text-blue-600 group-hover:text-white"
+                    className="w-8 h-8 text-brand-600 group-hover:text-white"
                     fill="currentColor"
                     viewBox="0 0 24 24"
                   >
@@ -1099,11 +1099,11 @@ const ExaminerDashboardPage = () => {
                 href="https://github.com/SauravPandey56"
                 target="_blank"
                 rel="noreferrer"
-                className="bg-white/70 backdrop-blur-xl border border-purple-100 rounded-3xl p-8 hover:bg-white hover:border-purple-500 hover:shadow-[0_20px_40px_rgba(147,51,234,0.15)] transition-all duration-300 transform hover:-translate-y-2 group text-center block"
+                className="bg-white/70 backdrop-blur-xl border border-brand-100 rounded-3xl p-8 hover:bg-white hover:border-brand-500 hover:shadow-[0_20px_40px_rgba(229,198,160,0.15)] transition-all duration-300 transform hover:-translate-y-2 group text-center block"
               >
-                <div className="w-16 h-16 bg-purple-50 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:bg-purple-600 transition-all duration-300">
+                <div className="w-16 h-16 bg-brand-50 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:bg-brand-600 transition-all duration-300">
                   <svg
-                    className="w-8 h-8 text-purple-600 group-hover:text-white"
+                    className="w-8 h-8 text-brand-600 group-hover:text-white"
                     fill="currentColor"
                     viewBox="0 0 24 24"
                   >
@@ -1121,11 +1121,11 @@ const ExaminerDashboardPage = () => {
               {/* Email Card */}
               <a
                 href="mailto:pandeysaurav108@gmail.com"
-                className="bg-white/70 backdrop-blur-xl border border-indigo-100 rounded-3xl p-8 hover:bg-white hover:border-indigo-500 hover:shadow-[0_20px_40px_rgba(79,70,229,0.15)] transition-all duration-300 transform hover:-translate-y-2 group text-center block"
+                className="bg-white/70 backdrop-blur-xl border border-brand-100 rounded-3xl p-8 hover:bg-white hover:border-brand-500 hover:shadow-[0_20px_40px_rgba(22,160,133,0.15)] transition-all duration-300 transform hover:-translate-y-2 group text-center block"
               >
-                <div className="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:bg-indigo-600 transition-all duration-300">
+                <div className="w-16 h-16 bg-brand-50 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:bg-brand-600 transition-all duration-300">
                   <svg
-                    className="w-8 h-8 text-indigo-600 group-hover:text-white"
+                    className="w-8 h-8 text-brand-600 group-hover:text-white"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -1152,7 +1152,7 @@ const ExaminerDashboardPage = () => {
         {/* PROFILE TAB */}
         {activeTab === "profile" && (
           <div className="animate-fade-in relative z-10 w-full max-w-4xl mx-auto">
-            <div className="bg-gradient-to-r from-indigo-700 to-purple-600 rounded-3xl p-8 shadow-2xl mb-8 relative overflow-hidden">
+            <div className="bg-gradient-to-r from-brand-700 to-brand-600 rounded-3xl p-8 shadow-2xl mb-8 relative overflow-hidden">
               <div className="absolute top-[-50%] right-[-10%] w-[60%] h-[200%] bg-white/10 rotate-12 blur-2xl z-0 pointer-events-none"></div>
               <div className="relative z-10 flex items-center">
                 <UserAvatar
@@ -1169,7 +1169,7 @@ const ExaminerDashboardPage = () => {
                       <Mail size={16} className="mr-1.5" />
                       {user.email}
                     </span>
-                    <span className="flex items-center px-2.5 py-0.5 rounded-full bg-cyan-400/20 border border-cyan-400/30 text-cyan-50 text-[10px] uppercase font-bold tracking-widest ml-3">
+                    <span className="flex items-center px-2.5 py-0.5 rounded-full bg-brand-400/20 border border-brand-400/30 text-brand-50 text-[10px] uppercase font-bold tracking-widest ml-3">
                       <Shield size={12} className="mr-1" /> Examiner Node
                     </span>
                   </div>
@@ -1181,7 +1181,7 @@ const ExaminerDashboardPage = () => {
               {/* Re-use ProfileEditor logic, wrapped neatly */}
               <div className="bg-white/70 backdrop-blur-xl border border-white/50 rounded-3xl p-8 shadow-xl">
                 <h2 className="text-xl font-bold text-slate-800 mb-6 flex items-center">
-                  <Settings className="mr-2 text-indigo-500" /> Personal
+                  <Settings className="mr-2 text-brand-500" /> Personal
                   Configuration
                 </h2>
                 <ProfileEditor />

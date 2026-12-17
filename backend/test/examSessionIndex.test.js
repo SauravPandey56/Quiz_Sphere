@@ -52,7 +52,7 @@ const fakeCandidateId = new mongoose.Types.ObjectId();
 function makeFakeDeployment(overrides = {}) {
   return {
     _id: fakeDeploymentId,
-    quiz: { _id: fakeQuizId, isActive: true },
+    quiz: { _id: fakeQuizId, isActive: true, status: 'APPROVED' },
     duration: 60,
     // Window: started 30 min ago, ends 30 min from now → LIVE
     startTime: new Date(Date.now() - 30 * 60 * 1000),

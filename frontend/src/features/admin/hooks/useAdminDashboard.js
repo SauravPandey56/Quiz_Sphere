@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useCallback, useRef } from 'react';
 import { AuthContext } from '../../auth/context/AuthContext';
 import {
   fetchCourses,
@@ -30,54 +30,133 @@ import {
   deleteQuizById,
 } from '../services/adminService';
 
+const DATASETS = ['courses', 'users', 'performance', 'quizzes', 'settings', 'feedbacks'];
+const LOADERS = {
+  courses: fetchCourses,
+  users: fetchUsers,
+  performance: fetchUserPerformance,
+  quizzes: fetchAdminQuizzes,
+  settings: fetchSettings,
+  feedbacks: fetchFeedbacks,
+};
+
+const CONTROL_LABELS = {
+  pause: 'Pause / resume',
+  extend: 'Time extension',
+  broadcast: 'Broadcast',
+  'force-submit': 'Force submit',
+};
+
+const serverMessage = (err, fallback) => err?.response?.data?.message || fallback;
+
+/**
+ * State and actions for the admin panel. Every API call and its payload is the
+ * same as before the redesign; what changed is presentation: per-dataset load
+ * status, in-app confirmation dialogs and toasts instead of window.confirm /
+ * alert, and a guard so one action cannot be submitted twice.
+ */
 export const useAdminDashboard = () => {
   const { user } = useContext(AuthContext);
 
   const [activeTab, setActiveTab] = useState('dashboard');
 
-  const [courses, setCourses] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [quizzes, setQuizzes] = useState([]);
-  const [performance, setPerformance] = useState([]);
-  const [settings, setSettings] = useState([]);
-  const [feedbacks, setFeedbacks] = useState([]);
+  const [data, setData] = useState({
+    courses: [], users: [], performance: [], quizzes: [], settings: [], feedbacks: [],
+  });
+  // 'loading' until the first response, then 'ready' or 'error'. A refresh
+  // keeps showing the last data instead of flashing skeletons.
+  const [status, setStatus] = useState(() => Object.fromEntries(DATASETS.map((k) => [k, 'loading'])));
+  const [lastUpdated, setLastUpdated] = useState(null);
   const [unreadFeedbackCount, setUnreadFeedbackCount] = useState(0);
 
-  const [newCourse, setNewCourse] = useState('');
-  const [newSetting, setNewSetting] = useState({ type: 'campus', value: '' });
-  const [newUser, setNewUser] = useState({
-    name: '',
-    email: '',
-    password: '',
-    role: 'candidate',
-  });
-  const [editingQuiz, setEditingQuiz] = useState(null);
-  const [postponeQuiz, setPostponeQuiz] = useState(null);
-  const [newStartTime, setNewStartTime] = useState('');
-  const [newEndTime, setNewEndTime] = useState('');
-  const [broadcastQuizId, setBroadcastQuizId] = useState(null);
-  const [broadcastMessage, setBroadcastMessage] = useState('');
-  const [extendQuizId, setExtendQuizId] = useState(null);
-  const [extendMinutes, setExtendMinutes] = useState(15);
+  const [toasts, setToasts] = useState([]);
+  const [confirmState, setConfirmState] = useState(null);
+  const [pending, setPending] = useState({});
+  const pendingRef = useRef(new Set());
+  const toastId = useRef(0);
+  const mounted = useRef(true);
 
-  const fetchData = () => {
-    fetchCourses().then(setCourses).catch(console.error);
-    fetchUsers().then(setUsers).catch(console.error);
-    fetchUserPerformance().then(setPerformance).catch(console.error);
-    fetchAdminQuizzes().then(setQuizzes).catch(console.error);
-    fetchSettings().then(setSettings).catch(console.error);
-    fetchFeedbacks().then(setFeedbacks).catch(console.error);
-  };
+  // Set in the effect (not only at init) so React StrictMode's mount →
+  // unmount → mount in development leaves it true.
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  /* ------------------------------------------------------------ feedback UI */
+
+  const dismissToast = useCallback((id) => setToasts((list) => list.filter((t) => t.id !== id)), []);
+
+  const notify = useCallback((tone, title, message) => {
+    toastId.current += 1;
+    const id = toastId.current;
+    setToasts((list) => [...list.slice(-3), { id, tone, title, message }]);
+    setTimeout(() => { if (mounted.current) dismissToast(id); }, tone === 'error' ? 7000 : 4500);
+  }, [dismissToast]);
+
+  /** Opens the confirmation dialog; resolves true when the admin confirms. */
+  const requestConfirm = useCallback((options) => new Promise((resolve) => {
+    setConfirmState({ ...options, resolve });
+  }), []);
+
+  const resolveConfirm = useCallback((answer) => {
+    setConfirmState((current) => {
+      current?.resolve(answer);
+      return null;
+    });
+  }, []);
+
+  /** Runs an action at most once at a time per key (double-click safe). */
+  const runOnce = useCallback(async (key, fn) => {
+    if (pendingRef.current.has(key)) return undefined;
+    pendingRef.current.add(key);
+    setPending((p) => ({ ...p, [key]: true }));
+    try {
+      return await fn();
+    } finally {
+      pendingRef.current.delete(key);
+      if (mounted.current) setPending((p) => { const next = { ...p }; delete next[key]; return next; });
+    }
+  }, []);
+
+  const isPending = useCallback((key) => Boolean(pending[key]), [pending]);
+
+  /* ------------------------------------------------------------------ data */
+
+  const loadDataset = useCallback(async (key) => {
+    try {
+      const result = await LOADERS[key]();
+      if (!mounted.current) return;
+      setData((d) => ({ ...d, [key]: Array.isArray(result) ? result : [] }));
+      setStatus((s) => ({ ...s, [key]: 'ready' }));
+    } catch (err) {
+      console.error(err);
+      if (!mounted.current) return;
+      // Keep previously loaded rows on a failed refresh; only show the error
+      // state when there is nothing to show.
+      setStatus((s) => ({ ...s, [key]: s[key] === 'ready' ? 'ready' : 'error' }));
+    }
+  }, []);
+
+  const fetchData = useCallback(() => {
+    setLastUpdated(new Date());
+    return Promise.all(DATASETS.map(loadDataset));
+  }, [loadDataset]);
+
+  const retry = useCallback((key) => {
+    setStatus((s) => ({ ...s, [key]: 'loading' }));
+    return loadDataset(key);
+  }, [loadDataset]);
 
   useEffect(() => {
     fetchData();
-  }, [activeTab]);
+  }, [activeTab, fetchData]);
 
   useEffect(() => {
     const fetchUnreadCount = async () => {
       try {
-        const data = await fetchUnreadFeedbackCount();
-        setUnreadFeedbackCount(data.unreadCount);
+        const result = await fetchUnreadFeedbackCount();
+        if (mounted.current) setUnreadFeedbackCount(result.unreadCount);
       } catch (err) {
         console.error('Error fetching unread count', err);
       }
@@ -87,199 +166,291 @@ export const useAdminDashboard = () => {
     return () => clearInterval(intervalId);
   }, []);
 
-  const handleCreateCourse = async (e) => {
-    e.preventDefault();
-    try {
-      await createCourse({ name: newCourse, description: 'Added by Administrator' });
-      setNewCourse('');
-      fetchData();
-    } catch {
-      alert('Error creating course');
-    }
-  };
+  /* --------------------------------------------------------- configuration */
 
-  const deleteCourse = async (id) => {
-    if (!window.confirm('Delete course?')) return;
+  const handleCreateCourse = (name) => runOnce('course:create', async () => {
     try {
-      await deleteCourseById(id);
+      await createCourse({ name, description: 'Added by Administrator' });
+      notify('success', 'Course added', `“${name}” is now available.`);
       fetchData();
-    } catch {
-      alert('Error');
-    }
-  };
-
-  const handleCreateSetting = async (e) => {
-    e.preventDefault();
-    try {
-      await createSetting(newSetting);
-      setNewSetting({ type: 'campus', value: '' });
-      fetchData();
+      return true;
     } catch (err) {
-      alert(err.response?.data?.message || 'Error adding setting');
+      notify('error', 'Could not add course', serverMessage(err, 'Error creating course'));
+      return false;
     }
+  });
+
+  const deleteCourse = async (course) => {
+    const ok = await requestConfirm({
+      title: 'Delete course?',
+      message: `“${course.name}” will be removed from the course list.`,
+      confirmLabel: 'Delete course',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    await runOnce(`course:delete:${course._id}`, async () => {
+      try {
+        await deleteCourseById(course._id);
+        notify('success', 'Course deleted', `“${course.name}” was removed.`);
+        fetchData();
+      } catch (err) {
+        notify('error', 'Could not delete course', serverMessage(err, 'Error'));
+      }
+    });
   };
 
-  const deleteSetting = async (id) => {
+  const handleCreateSetting = (setting) => runOnce(`setting:create:${setting.type}`, async () => {
     try {
-      await deleteSettingById(id);
+      await createSetting(setting);
+      notify('success', 'Option added', `“${setting.value}” was added.`);
       fetchData();
-    } catch {
-      alert('Error');
+      return true;
+    } catch (err) {
+      notify('error', 'Could not add option', serverMessage(err, 'Error adding setting'));
+      return false;
     }
+  });
+
+  const deleteSetting = async (setting, typeLabel) => {
+    const ok = await requestConfirm({
+      title: `Remove ${typeLabel.toLowerCase()} option?`,
+      message: `“${setting.value}” will no longer be offered as a ${typeLabel.toLowerCase()} choice.`,
+      confirmLabel: 'Remove',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    await runOnce(`setting:delete:${setting._id}`, async () => {
+      try {
+        await deleteSettingById(setting._id);
+        notify('success', 'Option removed', `“${setting.value}” was removed.`);
+        fetchData();
+      } catch (err) {
+        notify('error', 'Could not remove option', serverMessage(err, 'Error'));
+      }
+    });
   };
 
-  const toggleBlockUser = async (id) => {
-    try {
-      await toggleUserBlockById(id);
-      fetchData();
-    } catch {
-      alert('Error');
-    }
+  /* ----------------------------------------------------------------- users */
+
+  const toggleBlockUser = async (target) => {
+    const blocking = target.isActive !== false;
+    const ok = await requestConfirm({
+      title: blocking ? `Block ${target.name}?` : `Restore access for ${target.name}?`,
+      message: blocking
+        ? 'They will be signed out and cannot sign in until access is restored.'
+        : 'They will be able to sign in again.',
+      confirmLabel: blocking ? 'Block user' : 'Restore access',
+      tone: blocking ? 'warning' : 'primary',
+    });
+    if (!ok) return;
+    await runOnce(`user:block:${target._id}`, async () => {
+      try {
+        await toggleUserBlockById(target._id);
+        notify('success', blocking ? 'User blocked' : 'Access restored', target.name);
+        fetchData();
+      } catch (err) {
+        notify('error', 'Could not update access', serverMessage(err, 'Error'));
+      }
+    });
   };
 
-  const removeUser = async (id) => {
-    if (!window.confirm('Delete user strictly?')) return;
-    try {
-      await deleteUserById(id);
-      fetchData();
-    } catch {
-      alert('Error');
-    }
+  const removeUser = async (target) => {
+    const ok = await requestConfirm({
+      title: `Delete ${target.name}?`,
+      message: `The account ${target.email} will be permanently deleted. This cannot be undone.`,
+      confirmLabel: 'Delete user',
+      tone: 'danger',
+    });
+    if (!ok) return false;
+    return runOnce(`user:delete:${target._id}`, async () => {
+      try {
+        await deleteUserById(target._id);
+        notify('success', 'User deleted', target.email);
+        fetchData();
+        return true;
+      } catch (err) {
+        notify('error', 'Could not delete user', serverMessage(err, 'Error'));
+        return false;
+      }
+    });
   };
 
-  const handleCreateUser = async (e) => {
-    e.preventDefault();
+  const handleCreateUser = (newUser) => runOnce('user:create', async () => {
     try {
       await createUserByAdmin(newUser);
-      setNewUser({ name: '', email: '', password: '', role: 'candidate' });
+      notify('success', 'User created', `${newUser.name} (${newUser.role}) can now sign in.`);
       fetchData();
-      alert('User created successfully');
+      return { ok: true };
     } catch (err) {
-      alert(err.response?.data?.message || 'Error creating user');
+      const message = serverMessage(err, 'Error creating user');
+      notify('error', 'Could not create user', message);
+      return { ok: false, message };
     }
-  };
+  });
 
-  const updateQuizPermission = async (quizId, status) => {
-    try {
-      await handleQuizPermission(quizId, status);
-      fetchData();
-    } catch {
-      alert('Error answering request');
-    }
-  };
+  /* --------------------------------------------------------------- quizzes */
 
-  const markFeedbackRead = async (id) => {
-    try {
-      await markFeedbackReadById(id);
-      setUnreadFeedbackCount((prev) => Math.max(0, prev - 1));
-      fetchData();
-    } catch {
-      alert('Error');
-    }
-  };
-
-  const deleteFeedback = async (id) => {
-    try {
-      await deleteFeedbackById(id);
-      fetchData();
-    } catch {
-      alert('Error');
-    }
-  };
-
-  const handleApproveQuiz = async (id) => {
-    try {
-      await approveQuizById(id);
-      fetchData();
-    } catch {
-      alert('Error approving quiz');
-    }
-  };
-
-  const handlePostponeQuiz = async (e) => {
-    e.preventDefault();
-    try {
-      await scheduleQuizById(postponeQuiz._id, {
-        startTime: newStartTime,
-        endTime: newEndTime,
+  const updateQuizPermission = async (quiz, nextStatus) => {
+    const granting = nextStatus === 'granted';
+    if (!granting) {
+      const ok = await requestConfirm({
+        title: 'Deny edit request?',
+        message: `The examiner's request to edit “${quiz.title}” will be declined.`,
+        confirmLabel: 'Deny request',
+        tone: 'danger',
       });
-      setPostponeQuiz(null);
-      fetchData();
-    } catch {
-      alert('Error scheduling quiz');
+      if (!ok) return;
     }
+    await runOnce(`quiz:permission:${quiz._id}`, async () => {
+      try {
+        await handleQuizPermission(quiz._id, nextStatus);
+        notify('success', granting ? 'Edit access granted' : 'Request denied', quiz.title);
+        fetchData();
+      } catch (err) {
+        notify('error', 'Could not answer request', serverMessage(err, 'Error answering request'));
+      }
+    });
   };
 
-  const executeControl = async (id, action, payload = {}) => {
+  const handleApproveQuiz = async (quiz) => {
+    const ok = await requestConfirm({
+      title: 'Approve this quiz?',
+      message: `“${quiz.title}” will become available to eligible candidates in its exam window.`,
+      confirmLabel: 'Approve quiz',
+      tone: 'success',
+    });
+    if (!ok) return;
+    await runOnce(`quiz:approve:${quiz._id}`, async () => {
+      try {
+        await approveQuizById(quiz._id);
+        notify('success', 'Quiz approved', quiz.title);
+        fetchData();
+      } catch (err) {
+        // Show the server's reason (e.g. not in review, no questions, window ended).
+        notify('error', 'Could not approve quiz', serverMessage(err, 'Error approving quiz'));
+      }
+    });
+  };
+
+  const handleScheduleQuiz = (quiz, { startTime, endTime }) => runOnce(`quiz:schedule:${quiz._id}`, async () => {
     try {
-      await executeQuizControl(id, action, payload);
+      await scheduleQuizById(quiz._id, { startTime, endTime });
+      notify('success', 'Schedule saved', quiz.title);
       fetchData();
-      setBroadcastQuizId(null);
-      setExtendQuizId(null);
-      setBroadcastMessage('');
-      alert(`Emergency Action: ${action} executed.`);
-    } catch {
-      alert(`Failed to execute ${action}`);
+      return { ok: true };
+    } catch (err) {
+      const message = serverMessage(err, 'Error scheduling quiz');
+      notify('error', 'Could not save schedule', message);
+      return { ok: false, message };
     }
-  };
+  });
 
-  const handleDeleteQuiz = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this quiz?')) return;
+  const executeControl = (quiz, action, payload = {}) => runOnce(`quiz:control:${quiz._id}`, async () => {
+    const label = action === 'pause' ? (quiz.isPaused ? 'Exam resumed' : 'Exam paused') : `${CONTROL_LABELS[action] || action} applied`;
     try {
-      await deleteQuizById(id);
+      await executeQuizControl(quiz._id, action, payload);
+      notify('success', label, quiz.title);
       fetchData();
-    } catch {
-      alert('Error deleting quiz');
+      return { ok: true };
+    } catch (err) {
+      const message = serverMessage(err, `Failed to execute ${action}`);
+      notify('error', 'Exam control failed', message);
+      return { ok: false, message };
     }
+  });
+
+  const forceSubmitQuiz = async (quiz) => {
+    const ok = await requestConfirm({
+      title: 'Force-submit this exam?',
+      message: `Every in-progress attempt on “${quiz.title}” will be submitted now with the answers saved so far.`,
+      confirmLabel: 'Force submit',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    await executeControl(quiz, 'force-submit');
   };
 
-  const getLineData = () => {
-    if (!performance || performance.length === 0) return [{ name: 'Attempt 1', score: 0 }];
-    const last10 = performance.slice(-10);
-    return last10.map((p, i) => ({ name: `Attempt ${i + 1}`, score: p.score || 0 }));
+  const togglePauseQuiz = async (quiz) => {
+    const ok = await requestConfirm({
+      title: quiz.isPaused ? 'Resume this exam?' : 'Pause this exam?',
+      message: quiz.isPaused
+        ? `Candidates taking “${quiz.title}” can continue answering.`
+        : `Candidates taking “${quiz.title}” will be paused until you resume it.`,
+      confirmLabel: quiz.isPaused ? 'Resume exam' : 'Pause exam',
+      tone: quiz.isPaused ? 'primary' : 'warning',
+    });
+    if (!ok) return;
+    await executeControl(quiz, 'pause');
   };
 
-  const getPieData = () => {
-    if (!courses || courses.length === 0) return [{ name: 'Empty', value: 1 }];
-    return courses.map((c) => ({
-      name: c.name,
-      value: quizzes.filter((q) => q.course?._id === c._id || q.course === c._id).length || 1,
-    }));
+  const handleDeleteQuiz = async (quiz) => {
+    const ok = await requestConfirm({
+      title: 'Delete this quiz?',
+      message: `“${quiz.title}” and its questions will be deleted. This cannot be undone.`,
+      confirmLabel: 'Delete quiz',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    await runOnce(`quiz:delete:${quiz._id}`, async () => {
+      try {
+        await deleteQuizById(quiz._id);
+        notify('success', 'Quiz deleted', quiz.title);
+        fetchData();
+      } catch (err) {
+        notify('error', 'Could not delete quiz', serverMessage(err, 'Error deleting quiz'));
+      }
+    });
+  };
+
+  /* -------------------------------------------------------------- feedback */
+
+  const markFeedbackRead = (item) => runOnce(`feedback:read:${item._id}`, async () => {
+    try {
+      await markFeedbackReadById(item._id);
+      setUnreadFeedbackCount((prev) => Math.max(0, prev - 1));
+      setData((d) => ({ ...d, feedbacks: d.feedbacks.map((f) => (f._id === item._id ? { ...f, isRead: true } : f)) }));
+      fetchData();
+    } catch (err) {
+      notify('error', 'Could not mark as read', serverMessage(err, 'Error'));
+    }
+  });
+
+  const deleteFeedback = async (item) => {
+    const ok = await requestConfirm({
+      title: 'Delete this message?',
+      message: `The message from ${item.name}${item.subject ? ` (“${item.subject}”)` : ''} will be permanently deleted.`,
+      confirmLabel: 'Delete message',
+      tone: 'danger',
+    });
+    if (!ok) return false;
+    return runOnce(`feedback:delete:${item._id}`, async () => {
+      try {
+        await deleteFeedbackById(item._id);
+        if (!item.isRead) setUnreadFeedbackCount((prev) => Math.max(0, prev - 1));
+        notify('success', 'Message deleted', item.subject || item.name);
+        fetchData();
+        return true;
+      } catch (err) {
+        notify('error', 'Could not delete message', serverMessage(err, 'Error'));
+        return false;
+      }
+    });
   };
 
   return {
     user,
     activeTab,
     setActiveTab,
-    courses,
-    users,
-    quizzes,
-    performance,
-    settings,
-    feedbacks,
+    ...data,
+    status,
+    lastUpdated,
     unreadFeedbackCount,
-    newCourse,
-    setNewCourse,
-    newSetting,
-    setNewSetting,
-    newUser,
-    setNewUser,
-    editingQuiz,
-    setEditingQuiz,
-    postponeQuiz,
-    setPostponeQuiz,
-    newStartTime,
-    setNewStartTime,
-    newEndTime,
-    setNewEndTime,
-    broadcastQuizId,
-    setBroadcastQuizId,
-    broadcastMessage,
-    setBroadcastMessage,
-    extendQuizId,
-    setExtendQuizId,
-    extendMinutes,
-    setExtendMinutes,
+    toasts,
+    dismissToast,
+    confirmState,
+    resolveConfirm,
+    isPending,
+    retry,
     handleCreateCourse,
     deleteCourse,
     handleCreateSetting,
@@ -291,10 +462,11 @@ export const useAdminDashboard = () => {
     markFeedbackRead,
     deleteFeedback,
     handleApproveQuiz,
-    handlePostponeQuiz,
+    handleScheduleQuiz,
     executeControl,
+    forceSubmitQuiz,
+    togglePauseQuiz,
     handleDeleteQuiz,
-    getLineData,
-    getPieData,
+    refreshData: fetchData,
   };
 };

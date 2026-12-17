@@ -5,7 +5,15 @@ export const listActiveCourses = async () => {
   return Course.find({ isActive: true });
 };
 
-export const createOrReactivateCourse = async ({ name, description }) => {
+export const createOrReactivateCourse = async ({ name, description } = {}) => {
+  // Strings only: an object such as {"$ne": null} would match an arbitrary course.
+  if (typeof name !== 'string' || !name.trim()) {
+    throw new ServiceError(400, 'Course name is required');
+  }
+  if (description !== undefined && description !== null && typeof description !== 'string') {
+    throw new ServiceError(400, 'Course description must be text');
+  }
+
   const courseExists = await Course.findOne({ name });
   if (courseExists) {
     if (!courseExists.isActive) {

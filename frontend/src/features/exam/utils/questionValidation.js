@@ -1,5 +1,8 @@
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 6;
+// Keep in sync with backend/src/modules/questions/question.service.js
+export const MAX_QUESTION_TEXT_LENGTH = 2000;
+export const MAX_OPTION_TEXT_LENGTH = 500;
 
 export const createInitialQuestionForm = () => ({
   text: '',
@@ -67,11 +70,29 @@ export const validateQuestionForm = (formData, markDistributionType = 'equal') =
     return { isValid: false, error: 'Please enter your question before saving.' };
   }
 
+  if (text.length > MAX_QUESTION_TEXT_LENGTH) {
+    return {
+      isValid: false,
+      error: `Please shorten your question to ${MAX_QUESTION_TEXT_LENGTH} characters or fewer.`,
+    };
+  }
+
   if (!Array.isArray(formData?.options)) {
     return { isValid: false, error: 'Please add at least two answer options.' };
   }
 
+  if (formData.options.length > MAX_OPTIONS) {
+    return { isValid: false, error: `Please use no more than ${MAX_OPTIONS} answer options.` };
+  }
+
   const trimmedOptions = formData.options.map((opt) => (typeof opt === 'string' ? opt.trim() : ''));
+
+  if (trimmedOptions.some((opt) => opt.length > MAX_OPTION_TEXT_LENGTH)) {
+    return {
+      isValid: false,
+      error: `Please keep each answer option to ${MAX_OPTION_TEXT_LENGTH} characters or fewer.`,
+    };
+  }
 
   if (trimmedOptions.some((opt) => !opt)) {
     return {

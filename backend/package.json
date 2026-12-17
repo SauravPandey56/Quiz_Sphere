@@ -6,19 +6,26 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:integration": "node --test \"test-integration/**/*.int.js\"",
+    "test:all": "node --test \"test/**/*.test.js\" \"test-integration/**/*.int.js\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/**/*.test.js\" \"test-integration/**/*.int.js\"",
+    "sweep:sessions": "node scripts/sweepExpiredSessions.js",
+    "migrate:legacy-quiz-status": "node scripts/migrateLegacyQuizStatus.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "bcryptjs": "^3.0.3",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.4.0",
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.5",
     "express-validator": "^7.3.2",
+    "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.3.3",
     "morgan": "^1.10.1"

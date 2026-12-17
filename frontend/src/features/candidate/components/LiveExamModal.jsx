@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AlertCircle, Play } from 'lucide-react';
+import { getLiveUnattemptedQuizzes } from '../utils/liveExams';
 
 const LiveExamModal = ({ quizzes, completedAttempts, onStartQuiz }) => {
   const [now, setNow] = useState(() => Date.now());
@@ -11,18 +12,15 @@ const LiveExamModal = ({ quizzes, completedAttempts, onStartQuiz }) => {
     return () => clearInterval(interval);
   }, []);
 
-  const liveUnattemptedQuizzes = quizzes.filter((q) => {
-    if (!q.isLive || !q.startTime || !q.endTime) return false;
-    const start = new Date(q.startTime).getTime();
-    const end = new Date(q.endTime).getTime();
-    const isLive = start <= now && end >= now;
-    return isLive && !completedAttempts.some((a) => a.quiz?._id === q._id);
-  });
+  const liveUnattemptedQuizzes = getLiveUnattemptedQuizzes(quizzes, completedAttempts, now);
 
   if (liveUnattemptedQuizzes.length === 0) return null;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[9999] flex flex-col items-center justify-center p-4">
+    // Scrollable when several cards do not fit (phones); auto margins on the
+    // first/last card keep them centred when they do. justify-center pushed
+    // the first card above the screen with no way to reach it.
+    <div className="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[9999] flex flex-col items-center overflow-y-auto p-4 [&>:first-child]:mt-auto [&>:last-child]:mb-auto">
       {liveUnattemptedQuizzes.map((liveQuiz) => (
         <div
           key={liveQuiz._id}

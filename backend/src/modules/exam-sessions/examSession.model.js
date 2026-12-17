@@ -65,4 +65,25 @@ examSessionSchema.index(
   { unique: true, partialFilterExpression: { status: 'in_progress' } }
 );
 
+// Cleanup sweep (sweepStaleSessions): in-progress sessions by start time.
+// Partial, so it only holds the few sessions currently in progress.
+examSessionSchema.index(
+  { startTime: 1, _id: 1 },
+  { name: 'in_progress_by_start_time', partialFilterExpression: { status: 'in_progress' } }
+);
+
+// Phase F (B-2): non-partial lookups that previously scanned every session.
+//  - candidate + deployment (+ status): the attempt-limit count and active
+//    session checks at exam start; candidate prefix serves attempt history.
+//  - deployment + status: active-session guards on question mutations,
+//    examiner stats, leaderboard and analytics.
+examSessionSchema.index(
+  { candidate: 1, examDeployment: 1, status: 1 },
+  { name: 'candidate_deployment_status' }
+);
+examSessionSchema.index(
+  { examDeployment: 1, status: 1 },
+  { name: 'deployment_status' }
+);
+
 export default mongoose.model('ExamSession', examSessionSchema);

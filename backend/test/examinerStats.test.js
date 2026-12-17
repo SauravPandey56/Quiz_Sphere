@@ -78,7 +78,8 @@ test('ISS-15: getExaminerStats scopes query by examiner quiz ownership and compu
     await getExaminerStats(req, res);
 
     assert.equal(res.statusCode, 200);
-    assert.deepEqual(capturedQuizFilter, { examiner: examinerId });
+    // Scoped to the examiner's own quizzes, and only approved ones count (E-02 follow-up).
+    assert.deepEqual(capturedQuizFilter, { examiner: examinerId, status: 'APPROVED' });
     assert.deepEqual(capturedDepFilter, { quiz: { $in: [quiz1Id, quiz2Id] } });
     assert.deepEqual(capturedSessionFilter, {
       examDeployment: { $in: [dep1Id, dep2Id] },
@@ -134,7 +135,8 @@ test('ISS-15: getExaminerStats allows admin global scope without examiner filter
     await getExaminerStats(req, res);
 
     assert.equal(res.statusCode, 200);
-    assert.deepEqual(capturedQuizFilter, {});
+    // Only approved quizzes count toward statistics (E-02 follow-up).
+    assert.deepEqual(capturedQuizFilter, { status: 'APPROVED' });
   } finally {
     Quiz.find = origQuizFind;
   }

@@ -14,23 +14,23 @@ import {
 const SAVE_STATUS_CONFIG = {
   saving: {
     label: 'Saving...',
-    className: 'bg-indigo-500/10 text-[var(--primary)] border-[var(--primary)]/30',
+    className: 'bg-brand-500/10 text-[var(--primary)] border-[var(--primary)]/30',
     icon: Loader2,
     spin: true,
   },
   saved: {
     label: 'Saved',
-    className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+    className: 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/30',
     icon: CheckCircle2,
   },
   unsaved: {
     label: 'Unsaved changes',
-    className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30',
+    className: 'bg-champagne-500/10 text-champagne-600 dark:text-champagne-400 border-champagne-500/30',
     icon: AlertCircle,
   },
   error: {
     label: 'Save failed',
-    className: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30',
+    className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30',
     icon: AlertCircle,
   },
 };
@@ -76,7 +76,7 @@ const QuestionBuilderHeader = ({
                 </span>
               )}
               {isLocked && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-champagne-500/10 border border-champagne-500/30 text-champagne-600 dark:text-champagne-400">
                   <Lock size={11} /> Locked
                 </span>
               )}

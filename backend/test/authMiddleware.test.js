@@ -70,7 +70,7 @@ test('ISS-05: protect returns 401 and does not call next when user is inactive o
   const token = jwt.sign({ id: userId.toString() }, process.env.JWT_SECRET);
 
   User.findById = () => ({
-    select: async () => ({ _id: userId, role: 'candidate', isActive: false })
+    select: () => ({ lean: async () => ({ _id: userId, role: 'candidate', isActive: false }) })
   });
 
   try {
@@ -96,7 +96,7 @@ test('ISS-05: protect populates req.user and calls next once for valid token and
   const activeUser = { _id: userId, role: 'candidate', isActive: true, name: 'Test User' };
 
   User.findById = () => ({
-    select: async () => activeUser
+    select: () => ({ lean: async () => activeUser })
   });
 
   try {

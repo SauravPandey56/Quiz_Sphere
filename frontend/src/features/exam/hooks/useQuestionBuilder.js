@@ -4,7 +4,11 @@ import {
   createQuizQuestion,
   updateQuizQuestion,
   deleteQuizQuestion,
+  duplicateQuizQuestion,
+  reorderQuizQuestions,
+  bulkCreateQuizQuestions,
 } from '../services/examService';
+import { moveItem, questionIdsInOrder } from '../utils/questionOrder';
 import {
   MAX_OPTIONS,
   MIN_OPTIONS,
@@ -14,6 +18,7 @@ import {
   syncCorrectOptionOnRemove,
   validateQuestionForm,
 } from '../utils/questionValidation';
+import { UNSAVED_CHANGES_MESSAGE } from '../utils/unsavedChangesGuard';
 
 export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
   const [questions, setQuestions] = useState([]);
@@ -29,11 +34,19 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
   const [formError, setFormError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [isDuplicating, setIsDuplicating] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  // Copies made in this session (copyId -> sourceId), shown with a "Copy" badge.
+  const [copyOrigins, setCopyOrigins] = useState({});
 
   // Cache correct answers saved during this authoring session so editing a newly
   // created/updated question preserves its selected radio option cleanly.
   const knownCorrectAnswersRef = useRef({});
   const fetchSeqRef = useRef(0);
+  // Synchronous in-flight lock: `isSaving`/`isDeleting` state only updates after a
+  // re-render, so events dispatched in the same tick could otherwise slip through.
+  const mutationInFlightRef = useRef(false);
 
   const targetQuizId = quiz?.quizId || quiz?._id;
   const isDirty = useMemo(
@@ -103,27 +116,25 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
 
   const confirmDiscardIfDirty = useCallback(() => {
     if (!isDirty) return true;
-    return window.confirm(
-      'You have unsaved changes to the current question. Discard these changes?'
-    );
+    return window.confirm(UNSAVED_CHANGES_MESSAGE);
   }, [isDirty]);
 
   const handleSelectQuestion = useCallback(
     (question) => {
-      if (isSaving || isDeleting) return;
+      if (isSaving || isDeleting || isDuplicating) return;
       if (question?._id === selectedQuestionId) return;
       if (!confirmDiscardIfDirty()) return;
       loadQuestionIntoEditor(question);
     },
-    [isSaving, isDeleting, selectedQuestionId, confirmDiscardIfDirty, loadQuestionIntoEditor]
+    [isSaving, isDeleting, isDuplicating, selectedQuestionId, confirmDiscardIfDirty, loadQuestionIntoEditor]
   );
 
   const handleStartNewQuestion = useCallback(() => {
-    if (isSaving || isDeleting) return;
+    if (isSaving || isDeleting || isDuplicating) return;
     if (selectedQuestionId === null && !isDirty) return;
     if (!confirmDiscardIfDirty()) return;
     resetToNewQuestion();
-  }, [isSaving, isDeleting, selectedQuestionId, isDirty, confirmDiscardIfDirty, resetToNewQuestion]);
+  }, [isSaving, isDeleting, isDuplicating, selectedQuestionId, isDirty, confirmDiscardIfDirty, resetToNewQuestion]);
 
   const handleDiscardChanges = useCallback(() => {
     if (isSaving || isDeleting) return;
@@ -204,7 +215,7 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
 
   const handleSubmit = async (e, { addAnother = false } = {}) => {
     if (e?.preventDefault) e.preventDefault();
-    if (isSaving || isDeleting || !targetQuizId) return;
+    if (isSaving || isDeleting || mutationInFlightRef.current || !targetQuizId) return;
 
     const validation = validateQuestionForm(formData, quiz?.markDistributionType);
     if (!validation.isValid) {
@@ -213,6 +224,7 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
       return;
     }
 
+    mutationInFlightRef.current = true;
     setIsSaving(true);
     setSaveStatus('saving');
     setFormError('');
@@ -262,6 +274,7 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
           "We couldn't save your question. Your changes are still here. Please try again."
       );
     } finally {
+      mutationInFlightRef.current = false;
       setIsSaving(false);
     }
   };
@@ -277,7 +290,10 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
   };
 
   const confirmDeleteQuestion = async () => {
-    if (!deleteTarget || isDeleting || isSaving || !targetQuizId) return;
+    if (!deleteTarget || isDeleting || isSaving || mutationInFlightRef.current || !targetQuizId) {
+      return;
+    }
+    mutationInFlightRef.current = true;
     setIsDeleting(true);
     setFormError('');
     setSuccessMessage('');
@@ -303,7 +319,127 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
           "We couldn't delete this question right now. Please try again."
       );
     } finally {
+      mutationInFlightRef.current = false;
       setIsDeleting(false);
+    }
+  };
+
+  // Phase D: duplicate a saved question directly after the original. The server
+  // copies the stored (encrypted) correct answer, so unsaved editor edits and
+  // stale client state can never leak into the copy.
+  const handleDuplicateQuestion = async (question) => {
+    if (!question?._id || !targetQuizId) return;
+    if (isSaving || isDeleting || isDuplicating || isReordering || isImporting) return;
+    if (mutationInFlightRef.current) return;
+    // The copy opens in the editor, which would replace any unsaved edits.
+    if (!confirmDiscardIfDirty()) return;
+
+    mutationInFlightRef.current = true;
+    setIsDuplicating(true);
+    setFormError('');
+    setSuccessMessage('');
+
+    try {
+      const copy = await duplicateQuizQuestion(targetQuizId, question._id);
+      if (!copy?._id) throw new Error('Invalid duplicate response');
+
+      const knownAnswer = knownCorrectAnswersRef.current[question._id];
+      if (knownAnswer) {
+        knownCorrectAnswersRef.current[copy._id] = knownAnswer;
+      }
+      setCopyOrigins((prev) => ({ ...prev, [copy._id]: question._id }));
+
+      const list = await fetchQuestions();
+      const fresh = list.find((q) => q._id === copy._id) || copy;
+      loadQuestionIntoEditor(fresh);
+      const position = list.findIndex((q) => q._id === copy._id);
+      setSuccessMessage(
+        `Copy created${position >= 0 ? ` as Q${position + 1}` : ''}. It keeps the original's saved correct answer. Edit it now and save your changes.`
+      );
+    } catch (err) {
+      // Editor state is untouched: nothing was loaded before the request failed.
+      setFormError(
+        err.response?.data?.message ||
+          "We couldn't duplicate this question right now. Please try again."
+      );
+    } finally {
+      mutationInFlightRef.current = false;
+      setIsDuplicating(false);
+    }
+  };
+
+  // Phase D: persist a new order. The list is updated optimistically and
+  // restored if the server rejects the change.
+  const handleReorderQuestions = async (fromIndex, toIndex) => {
+    if (!targetQuizId) return false;
+    if (isSaving || isDeleting || isDuplicating || isReordering || isImporting) return false;
+    if (mutationInFlightRef.current) return false;
+
+    const previous = questions;
+    const next = moveItem(previous, fromIndex, toIndex);
+    if (next === previous) return false;
+
+    mutationInFlightRef.current = true;
+    setIsReordering(true);
+    setQuestions(next);
+    setFormError('');
+    setSuccessMessage('');
+
+    try {
+      await reorderQuizQuestions(targetQuizId, questionIdsInOrder(next));
+      setSuccessMessage('Question order saved.');
+      return true;
+    } catch (err) {
+      setQuestions(previous);
+      setFormError(
+        err.response?.data?.message ||
+          "We couldn't save the new question order. The previous order has been restored."
+      );
+      if (err.response?.status === 409) {
+        // The list changed elsewhere; reload so the next attempt uses fresh data.
+        fetchQuestions();
+      }
+      return false;
+    } finally {
+      mutationInFlightRef.current = false;
+      setIsReordering(false);
+    }
+  };
+
+  // Phase D: create several validated questions in one request. Returns a
+  // result object instead of touching the editor, so the import dialog keeps
+  // its own text on failure.
+  const importQuestions = async (payloads) => {
+    if (!targetQuizId || !Array.isArray(payloads) || payloads.length === 0) {
+      return { ok: false, message: 'There are no valid questions to import.' };
+    }
+    if (isSaving || isDeleting || isDuplicating || isReordering || isImporting) {
+      return { ok: false, message: 'Please wait for the current action to finish.' };
+    }
+    if (mutationInFlightRef.current) {
+      return { ok: false, message: 'Please wait for the current action to finish.' };
+    }
+
+    mutationInFlightRef.current = true;
+    setIsImporting(true);
+    try {
+      const result = await bulkCreateQuizQuestions(targetQuizId, payloads);
+      await fetchQuestions();
+      const count = result?.count ?? payloads.length;
+      setFormError('');
+      setSuccessMessage(`Imported ${count} question${count === 1 ? '' : 's'}.`);
+      return { ok: true, count };
+    } catch (err) {
+      return {
+        ok: false,
+        message:
+          err.response?.data?.message ||
+          "We couldn't import these questions. Your pasted text is still here. Please try again.",
+        errors: Array.isArray(err.response?.data?.errors) ? err.response.data.errors : [],
+      };
+    } finally {
+      mutationInFlightRef.current = false;
+      setIsImporting(false);
     }
   };
 
@@ -333,6 +469,11 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
     formError,
     successMessage,
     deleteTarget,
+    isDuplicating,
+    isReordering,
+    isImporting,
+    isBusy: isSaving || isDeleting || isDuplicating || isReordering || isImporting,
+    copyOrigins,
     totalAllocatedMarks,
     fetchQuestions,
     handleTextChange,
@@ -350,5 +491,8 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
     cancelDeleteQuestion,
     confirmDeleteQuestion,
     handleRequestClose,
+    handleDuplicateQuestion,
+    handleReorderQuestions,
+    importQuestions,
   };
 };

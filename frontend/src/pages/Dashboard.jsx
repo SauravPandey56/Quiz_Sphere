@@ -1,13 +1,17 @@
 import React, { useContext } from 'react';
+import { Navigate } from 'react-router-dom';
 import { AuthContext } from '../features/auth/context/AuthContext';
-import AdminDashboardPage from '../features/admin/pages/AdminDashboardPage';
 import ExaminerDashboardPage from '../features/examiner/pages/ExaminerDashboardPage';
 import CandidateDashboardPage from '../features/candidate/pages/CandidateDashboardPage';
 
 const Dashboard = () => {
-  const { user } = useContext(AuthContext);
+  const { user, adminPortalPath } = useContext(AuthContext);
 
-  if (user.role === 'admin') return <AdminDashboardPage />;
+  // The admin dashboard lives only under the admin portal path (lazy-loaded
+  // there by AdminPortalGate).
+  if (user.role === 'admin') {
+    return adminPortalPath ? <Navigate to={adminPortalPath} replace /> : null;
+  }
   if (user.role === 'examiner') return <ExaminerDashboardPage />;
   return <CandidateDashboardPage />;
 };

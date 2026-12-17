@@ -337,7 +337,8 @@ test('getQuestionsForQuiz candidate: requires active in_progress session, eligib
     title: 'Network Security',
     examiner: ownerExaminer._id,
     course: courseId,
-    isActive: true
+    isActive: true,
+    status: 'APPROVED'
   };
 
   const fakeDeployment = {
@@ -494,14 +495,14 @@ test('getAttemptById allows candidate to fetch their own attempt, populates quiz
     _id: attemptId,
     candidate: { _id: eligibleCandidate._id, name: eligibleCandidate.name, email: 'candidate@test.com' },
     status: 'in_progress',
-    startTime: new Date('2026-08-17T10:00:00.000Z'),
+    startTime: new Date(Date.now() - 5 * 60 * 1000), // relative: still inside its time limit
     responses: [
       { question: new mongoose.Types.ObjectId(), selectedOption: 'Option A' }
     ],
     examDeployment: {
       _id: deploymentId,
       duration: 60,
-      startTime: new Date('2026-08-17T09:55:00.000Z'),
+      startTime: new Date(Date.now() - 10 * 60 * 1000),
       isPaused: false,
       broadcastMessage: 'Good luck!',
       universityCampus: 'Main',

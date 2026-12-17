@@ -9,6 +9,10 @@ import ExamDeployment from '../src/modules/quizzes/examDeployment.model.js';
 import Question from '../src/modules/questions/question.model.js';
 import sessionRoutes from '../src/modules/exam-sessions/session.routes.js';
 import { saveAttemptProgress, getAttemptById } from '../src/modules/exam-sessions/session.controller.js';
+import { clearQuestionIdCache } from '../src/modules/exam-sessions/questionIdCache.js';
+
+// Each test stubs its own question list; start every test with an empty cache.
+test.beforeEach(() => clearQuestionIdCache());
 
 function mockRes() {
   return {
@@ -64,17 +68,22 @@ function mockDeployment() {
   return {
     _id: deploymentId,
     duration: 60,
-    quiz: { _id: quizId, isActive: true }
+    quiz: { _id: quizId, isActive: true, status: 'APPROVED' }
   };
 }
 
 function mockFindDeployment() {
-  return { populate: async () => mockDeployment() };
+  return { select: () => ({ populate: () => ({ lean: async () => mockDeployment() }) }) };
+}
+
+// Autosave reads the session with .select(...).lean() (Phase F §19).
+function sessionQuery(session) {
+  return { select: () => ({ lean: async () => session }) };
 }
 
 // Helper: mock Question.find for the quiz's question bank
 function mockQuestions(ids) {
-  return { select: async () => ids.map(id => ({ _id: id })) };
+  return { select: () => ({ lean: async () => ids.map(id => ({ _id: id })) }) };
 }
 
 // Helper: a successful updateOne result (1 document matched and modified)
@@ -101,7 +110,7 @@ test('sessionRoutes attaches protect and authorize("candidate") middleware to PA
 
 test('saveAttemptProgress rejects request missing clientSeq (400)', async () => {
   const origFindById = ExamSession.findById;
-  ExamSession.findById = async () => makeFreshSession();
+  ExamSession.findById = () => sessionQuery(makeFreshSession());
 
   const origDeployFindById = ExamDeployment.findById;
   ExamDeployment.findById = () => mockFindDeployment();
@@ -124,7 +133,7 @@ test('saveAttemptProgress rejects request missing clientSeq (400)', async () => 
 
 test('saveAttemptProgress rejects non-integer or zero clientSeq (400)', async () => {
   const origFindById = ExamSession.findById;
-  ExamSession.findById = async () => makeFreshSession();
+  ExamSession.findById = () => sessionQuery(makeFreshSession());
 
   const origDeployFindById = ExamDeployment.findById;
   ExamDeployment.findById = () => mockFindDeployment();
@@ -158,7 +167,7 @@ test('saveAttemptProgress allows authorized candidate to save answers (atomic wr
   let capturedFilter = null;
   let capturedUpdate = null;
 
-  ExamSession.findById = async () => makeFreshSession({ autoSaveSeq: 0 });
+  ExamSession.findById = () => sessionQuery(makeFreshSession({ autoSaveSeq: 0 }));
   ExamDeployment.findById = () => mockFindDeployment();
   Question.find = () => mockQuestions([question1Id, question2Id]);
   ExamSession.updateOne = async (filter, update) => {
@@ -206,7 +215,7 @@ test('saveAttemptProgress allows authorized candidate to save answers (atomic wr
 
 test('saveAttemptProgress rejects another candidate attempting to save someone elses attempt (403)', async () => {
   const origFindById = ExamSession.findById;
-  ExamSession.findById = async () => makeFreshSession();
+  ExamSession.findById = () => sessionQuery(makeFreshSession());
 
   try {
     const req = {
@@ -225,7 +234,7 @@ test('saveAttemptProgress rejects another candidate attempting to save someone e
 
 test('saveAttemptProgress rejects submitted or completed attempts (400)', async () => {
   const origFindById = ExamSession.findById;
-  ExamSession.findById = async () => makeFreshSession({ status: 'submitted' });
+  ExamSession.findById = () => sessionQuery(makeFreshSession({ status: 'submitted' }));
 
   try {
     const req = {
@@ -249,9 +258,9 @@ test('saveAttemptProgress rejects expired attempts (400)', async () => {
   const origDeployFindById = ExamDeployment.findById;
 
   // Session started 2 hours ago with 60-min duration → expired
-  ExamSession.findById = async () => makeFreshSession({
+  ExamSession.findById = () => sessionQuery(makeFreshSession({
     startTime: new Date(Date.now() - 120 * 60 * 1000)
-  });
+  }));
   ExamDeployment.findById = () => mockFindDeployment();
 
   try {
@@ -277,7 +286,7 @@ test('saveAttemptProgress rejects invalid question/answer data (400)', async () 
   const origDeployFindById = ExamDeployment.findById;
   const origQuestionFind   = Question.find;
 
-  ExamSession.findById    = async () => makeFreshSession();
+  ExamSession.findById    = () => sessionQuery(makeFreshSession());
   ExamDeployment.findById = () => mockFindDeployment();
   Question.find           = () => mockQuestions([question1Id]);
 
@@ -332,7 +341,7 @@ test('saveAttemptProgress prevents modification of protected fields', async () =
   const originalStartTime = new Date(Date.now() - 5 * 60 * 1000); // 5 min ago, within window
   const fakeSession = makeFreshSession({ startTime: originalStartTime, score: 0, totalCorrect: 0 });
 
-  ExamSession.findById    = async () => fakeSession;
+  ExamSession.findById    = () => sessionQuery(fakeSession);
   ExamDeployment.findById = () => mockFindDeployment();
   Question.find           = () => mockQuestions([question1Id]);
   ExamSession.updateOne   = updateOneSuccess();
@@ -376,7 +385,7 @@ test('saveAttemptProgress never exposes correct answers or evaluation data in re
   const origQuestionFind   = Question.find;
   const origUpdateOne      = ExamSession.updateOne;
 
-  ExamSession.findById    = async () => makeFreshSession();
+  ExamSession.findById    = () => sessionQuery(makeFreshSession());
   ExamDeployment.findById = () => mockFindDeployment();
   Question.find           = () => mockQuestions([question1Id]);
   ExamSession.updateOne   = updateOneSuccess();
@@ -414,7 +423,7 @@ test('saveAttemptProgress rejects stale autosave when a newer snapshot is alread
   const origQuestionFind   = Question.find;
   const origUpdateOne      = ExamSession.updateOne;
 
-  ExamSession.findById    = async () => makeFreshSession({ autoSaveSeq: 5 });
+  ExamSession.findById    = () => sessionQuery(makeFreshSession({ autoSaveSeq: 5 }));
   ExamDeployment.findById = () => mockFindDeployment();
   Question.find           = () => mockQuestions([question1Id]);
   // Stale: DB already has seq=5; incoming clientSeq=3 → condition $lt:3 fails
@@ -449,7 +458,7 @@ test('saveAttemptProgress accepts the first save after a stale rejection without
   const origUpdateOne      = ExamSession.updateOne;
 
   let capturedFilter = null;
-  ExamSession.findById    = async () => makeFreshSession({ autoSaveSeq: 5 });
+  ExamSession.findById    = () => sessionQuery(makeFreshSession({ autoSaveSeq: 5 }));
   ExamDeployment.findById = () => mockFindDeployment();
   Question.find           = () => mockQuestions([question1Id, question2Id]);
   ExamSession.updateOne   = async (filter, update) => { capturedFilter = filter; return { matchedCount: 1, modifiedCount: 1 }; };
@@ -489,7 +498,7 @@ test('saveAttemptProgress: out-of-order saves — higher seq wins, lower is reje
   const origQuestionFind   = Question.find;
   const origUpdateOne      = ExamSession.updateOne;
 
-  ExamSession.findById    = async () => makeFreshSession({ autoSaveSeq: 0 });
+  ExamSession.findById    = () => sessionQuery(makeFreshSession({ autoSaveSeq: 0 }));
   ExamDeployment.findById = () => mockFindDeployment();
   Question.find           = () => mockQuestions([question1Id]);
 

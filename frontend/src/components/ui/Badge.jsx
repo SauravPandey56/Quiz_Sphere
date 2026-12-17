@@ -28,21 +28,21 @@ export const Badge = ({
   };
 
   const variantStyles = {
-    primary: 'bg-[#7C5CFF]/15 text-[#A78BFA] border border-[#7C5CFF]/30',
-    success: 'bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/30',
-    danger: 'bg-[#FB7185]/15 text-[#FB7185] border border-[#FB7185]/30',
-    warning: 'bg-[#FBBF24]/15 text-[#FBBF24] border border-[#FBBF24]/30',
-    gold: 'bg-[#F5C451]/15 text-[#F5C451] border border-[#F5C451]/30',
-    neutral: 'bg-[#1C2540] text-[#94A3B8] border border-[#2A3556]',
+    primary: 'bg-[#16A085]/15 text-[#34AF93] border border-[#16A085]/30',
+    success: 'bg-[#16A085]/15 text-[#16A085] border border-[#16A085]/30',
+    danger: 'bg-[#DC2626]/15 text-[#DC2626] border border-[#DC2626]/30',
+    warning: 'bg-[#C9955E]/15 text-[#C9955E] border border-[#C9955E]/30',
+    gold: 'bg-[#E5C6A0]/15 text-[#E5C6A0] border border-[#E5C6A0]/30',
+    neutral: 'bg-[#18302A] text-[#9AA39F] border border-[#24413A]',
   };
 
   const dotColor = {
-    primary: 'bg-[#7C5CFF]',
-    success: 'bg-[#34D399]',
-    danger: 'bg-[#FB7185]',
-    warning: 'bg-[#FBBF24]',
-    gold: 'bg-[#F5C451]',
-    neutral: 'bg-[#94A3B8]',
+    primary: 'bg-[#16A085]',
+    success: 'bg-[#16A085]',
+    danger: 'bg-[#DC2626]',
+    warning: 'bg-[#C9955E]',
+    gold: 'bg-[#E5C6A0]',
+    neutral: 'bg-[#9AA39F]',
   };
 
   return (
@@ -51,7 +51,7 @@ export const Badge = ({
       {...props}
     >
       {dot && (
-        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor[variant] || 'bg-[#94A3B8]'}`} />
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor[variant] || 'bg-[#9AA39F]'}`} />
       )}
       {children}
     </span>

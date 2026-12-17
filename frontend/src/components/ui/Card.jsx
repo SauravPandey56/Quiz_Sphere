@@ -5,8 +5,8 @@ import React from 'react';
  * and surface hierarchy of the Dark Premium SaaS design system.
  * 
  * Variants:
- * - default: Standard surface (#131A2E) with border (#2A3556).
- * - elevated: Elevated surface-2 (#1C2540) with premium shadow.
+ * - default: Standard surface (#11211D) with border (#24413A).
+ * - elevated: Elevated surface-2 (#18302A) with premium shadow.
  * - interactive: Default card with hover elevation, subtle border glow, and pointer styling.
  */
 export const Card = React.forwardRef(({
@@ -27,9 +27,9 @@ export const Card = React.forwardRef(({
   };
 
   const variantStyles = {
-    default: 'bg-[#131A2E] border-[#2A3556] text-[#F1F5F9] shadow-[0_10px_30px_rgba(0,0,0,0.25)]',
-    elevated: 'bg-[#1C2540] border-[#2A3556] text-[#F1F5F9] shadow-[0_12px_36px_rgba(0,0,0,0.35)]',
-    interactive: 'bg-[#131A2E] border-[#2A3556] text-[#F1F5F9] shadow-[0_10px_30px_rgba(0,0,0,0.25)] hover:border-[#7C5CFF]/50 hover:shadow-[0_12px_36px_rgba(124,92,255,0.15)] hover:-translate-y-0.5 cursor-pointer',
+    default: 'bg-[#11211D] border-[#24413A] text-[#EFF1F0] shadow-[0_10px_30px_rgba(0,0,0,0.25)]',
+    elevated: 'bg-[#18302A] border-[#24413A] text-[#EFF1F0] shadow-[0_12px_36px_rgba(0,0,0,0.35)]',
+    interactive: 'bg-[#11211D] border-[#24413A] text-[#EFF1F0] shadow-[0_10px_30px_rgba(0,0,0,0.25)] hover:border-[#16A085]/50 hover:shadow-[0_12px_36px_rgba(22,160,133,0.15)] hover:-translate-y-0.5 cursor-pointer',
   };
 
   return (

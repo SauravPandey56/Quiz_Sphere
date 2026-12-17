@@ -6,6 +6,8 @@ import {
   hasUnsavedQuestionChanges,
   syncCorrectOptionOnRemove,
   validateQuestionForm,
+  MAX_QUESTION_TEXT_LENGTH,
+  MAX_OPTION_TEXT_LENGTH,
 } from '../src/features/exam/utils/questionValidation.js';
 
 describe('Question Builder Phase B/C — Frontend Validation & State Helpers', () => {
@@ -141,5 +143,27 @@ describe('Question Builder Phase B/C — Frontend Validation & State Helpers', (
     );
     assert.equal(exceedMarks.isValid, false);
     assert.match(exceedMarks.error, /cannot be greater than/i);
+  });
+
+  it('enforces max options and text length limits matching the backend', () => {
+    const base = { text: 'Pick one', options: ['A', 'B'], correctOptionIndex: 0, marks: 1, negativeMarks: 0 };
+
+    const seven = validateQuestionForm({ ...base, options: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] });
+    assert.equal(seven.isValid, false);
+    assert.match(seven.error, /no more than 6/i);
+
+    const six = validateQuestionForm({ ...base, options: ['A', 'B', 'C', 'D', 'E', 'F'] });
+    assert.equal(six.isValid, true);
+
+    const longText = validateQuestionForm({ ...base, text: 'x'.repeat(MAX_QUESTION_TEXT_LENGTH + 1) });
+    assert.equal(longText.isValid, false);
+    assert.match(longText.error, /2000 characters/);
+
+    const maxText = validateQuestionForm({ ...base, text: 'x'.repeat(MAX_QUESTION_TEXT_LENGTH) });
+    assert.equal(maxText.isValid, true);
+
+    const longOption = validateQuestionForm({ ...base, options: ['A', 'y'.repeat(MAX_OPTION_TEXT_LENGTH + 1)] });
+    assert.equal(longOption.isValid, false);
+    assert.match(longOption.error, /500 characters/);
   });
 });

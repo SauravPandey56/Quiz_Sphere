@@ -36,7 +36,7 @@ const CandidateQuizCard = ({
 
   return (
     <div className="bg-white/70 backdrop-blur-xl border border-white/40 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-2xl hover:-translate-y-2 transition-all flex flex-col group relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-indigo-500/10 to-transparent rounded-bl-full pointer-events-none"></div>
+      <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-brand-500/10 to-transparent rounded-bl-full pointer-events-none"></div>
 
       <div className="flex justify-between items-start mb-4">
         <span
@@ -46,8 +46,8 @@ const CandidateQuizCard = ({
               : isLive
                 ? 'bg-red-50 text-red-600 border-red-200 animate-pulse'
                 : isEnvReady
-                  ? 'bg-amber-50 text-amber-600 border-amber-200'
-                  : 'bg-blue-50/80 text-blue-600 border-blue-200'
+                  ? 'bg-champagne-50 text-champagne-600 border-champagne-200'
+                  : 'bg-brand-50/80 text-brand-600 border-brand-200'
           }`}
         >
           {isCompleted ? 'Completed' : isLive ? 'Live' : isEnvReady ? 'Prepare Environment' : 'Upcoming'}
@@ -57,7 +57,7 @@ const CandidateQuizCard = ({
         </span>
       </div>
 
-      <h3 className="text-xl font-bold text-slate-800 group-hover:text-indigo-600 transition-colors leading-tight mb-2 line-clamp-2">
+      <h3 className="text-xl font-bold text-slate-800 group-hover:text-brand-600 transition-colors leading-tight mb-2 line-clamp-2">
         {quiz.title}
       </h3>
       <p className="text-sm font-medium text-slate-500 line-clamp-2 mb-6 flex-1">
@@ -66,12 +66,12 @@ const CandidateQuizCard = ({
 
       <div className="space-y-3 mb-6">
         <div className="flex items-center text-xs font-semibold text-slate-600 bg-slate-50/50 p-2.5 rounded-lg border border-slate-100">
-          <Clock size={16} className="text-indigo-400 mr-2 shrink-0" /> {quiz.duration} Minutes Duration
+          <Clock size={16} className="text-brand-400 mr-2 shrink-0" /> {quiz.duration} Minutes Duration
         </div>
         {(isUpcoming || isEnvReady) && (
-          <div className="flex items-center text-sm font-black text-slate-700 bg-indigo-50/50 p-3 rounded-lg border border-indigo-100">
+          <div className="flex items-center text-sm font-black text-slate-700 bg-brand-50/50 p-3 rounded-lg border border-brand-100">
             <span className="mr-2">Exam starts in:</span>
-            <Timer duration={diffSeconds} size={18} className="text-indigo-500" />
+            <Timer duration={diffSeconds} size={18} className="text-brand-500" />
           </div>
         )}
         {isLive && !isCompleted && (
@@ -101,10 +101,10 @@ const CandidateQuizCard = ({
           disabled={isPrepared || isPreparing}
           className={`w-full py-3 rounded-xl font-bold flex items-center justify-center transition-all shadow-md ${
             isPrepared
-              ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+              ? 'bg-brand-100 text-brand-700 border border-brand-200'
               : isPreparing
-                ? 'bg-amber-100 text-amber-700 border border-amber-200 cursor-wait'
-                : 'bg-amber-500 hover:bg-amber-600 text-white'
+                ? 'bg-champagne-100 text-champagne-700 border border-champagne-200 cursor-wait'
+                : 'bg-champagne-500 hover:bg-champagne-600 text-white'
           }`}
         >
           {isPrepared ? 'Environment Ready' : isPreparing ? 'Preparing Environment...' : 'Prepare Environment'}

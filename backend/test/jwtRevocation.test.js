@@ -31,12 +31,12 @@ test('ISS-17: protect rejects token issued before passwordChangedAt', async () =
   const token = jwt.sign({ id: userId.toString(), iat: issuedAtSec }, process.env.JWT_SECRET);
 
   User.findById = () => ({
-    select: async () => ({
+    select: () => ({ lean: async () => ({
       _id: userId,
       role: 'candidate',
       isActive: true,
       passwordChangedAt: new Date((issuedAtSec + 30) * 1000)
-    })
+    }) })
   });
 
   try {
@@ -61,12 +61,12 @@ test('ISS-17: protect allows token issued at or after passwordChangedAt', async 
   const token = jwt.sign({ id: userId.toString(), iat: issuedAtSec }, process.env.JWT_SECRET);
 
   User.findById = () => ({
-    select: async () => ({
+    select: () => ({ lean: async () => ({
       _id: userId,
       role: 'candidate',
       isActive: true,
       passwordChangedAt: new Date((issuedAtSec - 10) * 1000)
-    })
+    }) })
   });
 
   try {
@@ -89,11 +89,11 @@ test('ISS-17: protect remains backward-compatible when passwordChangedAt is unse
   const token = jwt.sign({ id: userId.toString() }, process.env.JWT_SECRET);
 
   User.findById = () => ({
-    select: async () => ({
+    select: () => ({ lean: async () => ({
       _id: userId,
       role: 'examiner',
       isActive: true
-    })
+    }) })
   });
 
   try {

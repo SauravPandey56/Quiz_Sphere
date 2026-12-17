@@ -1,48 +1,109 @@
 @import "tailwindcss";
 
+/* dark: utilities follow the app's theme toggle (.dark on <html>), not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Forest Luxury brand tokens. The only accent colours are:
+ *   Forest Green #142D27 (forest-900) · Jade #16A085 (brand-500) · Champagne #E5C6A0 (champagne-300)
+ * Each is expanded into a tint/shade scale for hover, text and surface use.
+ * slate is retuned to plain neutral greys. red is kept only for errors and
+ * wrong answers (a state colour, not an accent).
+ */
+@theme {
+  --color-brand-50: #E8F6F2;
+  --color-brand-100: #C6EAE0;
+  --color-brand-200: #97D8C7;
+  --color-brand-300: #5FC2A9;
+  --color-brand-400: #34AF93;
+  --color-brand-500: #16A085;
+  --color-brand-600: #0F7A65;
+  --color-brand-700: #0C6251;
+  --color-brand-800: #0B4E41;
+  --color-brand-900: #0A3B32;
+  --color-brand-950: #062620;
+
+  --color-forest-50: #EEF3F1;
+  --color-forest-100: #D5E1DD;
+  --color-forest-200: #ABC3BB;
+  --color-forest-300: #7E9F95;
+  --color-forest-400: #557B70;
+  --color-forest-500: #3A5F55;
+  --color-forest-600: #2A4A41;
+  --color-forest-700: #1F3B34;
+  --color-forest-800: #19332D;
+  --color-forest-900: #142D27;
+  --color-forest-950: #0B1A16;
+
+  --color-champagne-50: #FCF8F2;
+  --color-champagne-100: #F8EFE2;
+  --color-champagne-200: #F1E0C9;
+  --color-champagne-300: #E5C6A0;
+  --color-champagne-400: #D9AE7C;
+  --color-champagne-500: #C9955E;
+  --color-champagne-600: #A97847;
+  --color-champagne-700: #87603A;
+  --color-champagne-800: #6A4C30;
+  --color-champagne-900: #523B27;
+  --color-champagne-950: #2E2016;
+
+  --color-slate-50: #F7F8F7;
+  --color-slate-100: #EFF1F0;
+  --color-slate-200: #E1E5E3;
+  --color-slate-300: #C9CFCC;
+  --color-slate-400: #9AA39F;
+  --color-slate-500: #6E7873;
+  --color-slate-600: #535C58;
+  --color-slate-700: #3F4743;
+  --color-slate-800: #2A312E;
+  --color-slate-900: #1B201E;
+  --color-slate-950: #0F1311;
+}
+
 :root {
-  /* Light theme defaults */
-  --bg: #F8FAFC;
+  --bg: #F7F8F7;
   --surface: #FFFFFF;
-  --surface-2: #F1F5F9;
-  --border: #E2E8F0;
+  --surface-2: #EFF1F0;
+  --border: #E1E5E3;
 
-  --primary: #6D4AFF;
-  --primary-hover: #5A35E8;
+  --primary: #0F7A65;
+  --primary-hover: #0C6251;
 
-  --gold: #F5C451;
+  --gold: #E5C6A0;
 
-  --text: #1E293B;
-  --muted: #64748B;
+  --text: #1B201E;
+  --muted: #6E7873;
 
-  --correct: #34D399;
-  --wrong: #FB7185;
-  --warning: #FBBF24;
+  --correct: #16A085;
+  --wrong: #DC2626;
+  --warning: #C9955E;
 
   --radius-card: 16px;
   --radius-btn: 12px;
 
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  --shadow: 0 10px 30px rgba(20, 45, 39, 0.08);
 
-  --gradient-primary: linear-gradient(135deg, #6D4AFF 0%, #4F8CFF 100%);
-  --gradient-gold: linear-gradient(135deg, #F5C451 0%, #E8A33D 100%);
+  --gradient-primary: linear-gradient(135deg, #142D27 0%, #16A085 100%);
+  --gradient-gold: linear-gradient(135deg, #E5C6A0 0%, #C9955E 100%);
 }
 
 .dark {
-  --bg: #0B1020;
-  --surface: #131A2E;
-  --surface-2: #1C2540;
-  --border: #2A3556;
+  --bg: #0B1714;
+  --surface: #11211D;
+  --surface-2: #18302A;
+  --border: #24413A;
 
-  --primary: #7C5CFF;
-  --primary-hover: #6B4DE6;
+  --primary: #16A085;
+  --primary-hover: #34AF93;
 
-  --text: #F1F5F9;
-  --muted: #94A3B8;
+  --text: #EFF1F0;
+  --muted: #9AA39F;
 
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --wrong: #F87171;
 
-  --gradient-primary: linear-gradient(135deg, #7C5CFF 0%, #4F8CFF 100%);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+
+  --gradient-primary: linear-gradient(135deg, #1F3B34 0%, #16A085 100%);
 }
 
 @layer utilities {
@@ -62,27 +123,27 @@
 
 body {
   font-family: 'Inter', sans-serif;
-  @apply bg-gradient-to-br from-[#F8FAFC] via-white to-indigo-50 min-h-screen text-slate-800 transition-colors duration-300;
+  @apply bg-gradient-to-br from-slate-50 via-white to-forest-50 min-h-screen text-slate-800 transition-colors duration-300;
 }
 
 .dark body {
-  @apply bg-[#0B1020] text-slate-100;
+  @apply bg-[#0B1714] text-slate-100;
 }
 
 .dark .bg-white {
-  @apply !bg-[#131A2E];
+  @apply !bg-[#11211D];
 }
 
 .dark .bg-slate-50 {
-  @apply !bg-[#0B1020];
+  @apply !bg-[#0B1714];
 }
 
 .dark .bg-slate-50\/50 {
-  @apply !bg-[#0B1020]/50;
+  @apply !bg-[#0B1714]/50;
 }
 
 .dark .bg-slate-100, .dark .bg-slate-200 {
-  @apply !bg-[#1C2540];
+  @apply !bg-[#18302A];
 }
 
 .dark .text-slate-800, .dark .text-slate-900, .dark .text-gray-800 {
@@ -102,68 +163,48 @@ body {
 }
 
 .dark .border-slate-100, .dark .border-slate-200, .dark .border-slate-300, .dark .border-gray-200 {
-  @apply !border-[#2A3556];
+  @apply !border-[#24413A];
 }
 
 .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 .dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  @apply !border-[#2A3556];
+  @apply !border-[#24413A];
 }
 
 .dark .divide-slate-100\/60 > :not([hidden]) ~ :not([hidden]) {
-  @apply !border-[#2A3556]/60;
+  @apply !border-[#24413A]/60;
 }
 
 .dark .divide-slate-100\/80 > :not([hidden]) ~ :not([hidden]) {
-  @apply !border-[#2A3556]/80;
+  @apply !border-[#24413A]/80;
 }
 
 .dark .border-slate-100\/50, .dark .border-slate-200\/60 {
-  @apply !border-[#2A3556]/50;
+  @apply !border-[#24413A]/50;
 }
 
 .dark .bg-slate-50\/80 {
-  @apply !bg-[#0B1020]/80;
+  @apply !bg-[#0B1714]/80;
 }
 
 .dark .bg-slate-50\/30 {
-  @apply !bg-[#0B1020]/30;
+  @apply !bg-[#0B1714]/30;
 }
 
 .dark .bg-slate-200\/50 {
-  @apply !bg-[#1C2540]/50;
+  @apply !bg-[#18302A]/50;
 }
 
 .dark .hover\:bg-slate-50\/80:hover {
-  @apply !bg-[#1C2540]/80;
+  @apply !bg-[#18302A]/80;
 }
 
 .dark .glass {
-  @apply !bg-[#131A2E]/70 !backdrop-blur-xl !border-[#2A3556] !shadow-xl !text-white;
+  @apply !bg-[#11211D]/70 !backdrop-blur-xl !border-[#24413A] !shadow-xl !text-white;
 }
 
 .dark .glass-panel {
-  @apply !bg-[#131A2E]/80 !backdrop-blur-md !border-[#2A3556] !rounded-2xl !shadow-lg !text-white;
-}
-
-/* Primary Violet and Status Calibration */
-.bg-indigo-600, .bg-indigo-500 {
-  background-color: var(--primary) ;
-}
-.hover\:bg-indigo-700:hover, .hover\:bg-indigo-600:hover, .hover\:bg-indigo-500:hover {
-  background-color: var(--primary-hover) !important;
-}
-.text-indigo-600, .text-indigo-500, .text-indigo-700 {
-  color: var(--primary) !important;
-}
-.border-indigo-500, .border-indigo-600 {
-  border-color: var(--primary) !important;
-}
-.focus\:border-indigo-500:focus, .focus-within\:border-indigo-500:focus-within {
-  border-color: var(--primary) !important;
-}
-.focus\:ring-indigo-500:focus, .focus-within\:ring-indigo-500:focus-within {
-  --tw-ring-color: var(--primary) !important;
+  @apply !bg-[#11211D]/80 !backdrop-blur-md !border-[#24413A] !rounded-2xl !shadow-lg !text-white;
 }
 
 @keyframes fadeIn {

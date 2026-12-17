@@ -9,7 +9,12 @@ import {
   AlertCircle,
   Info,
 } from 'lucide-react';
-import { MAX_OPTIONS, MIN_OPTIONS } from '../../utils/questionValidation';
+import {
+  MAX_OPTIONS,
+  MIN_OPTIONS,
+  MAX_QUESTION_TEXT_LENGTH,
+  MAX_OPTION_TEXT_LENGTH,
+} from '../../utils/questionValidation';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -19,6 +24,8 @@ const QuestionEditor = ({
   selectedQuestionNumber,
   formData,
   isSaving,
+  // True during any builder mutation (save, duplicate, ...); locks the inputs.
+  isBusy = isSaving,
   isDirty,
   isLocked,
   formError,
@@ -57,8 +64,8 @@ const QuestionEditor = ({
           <button
             type="button"
             onClick={onDeleteSelected}
-            disabled={isSaving}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-xs font-semibold transition-colors disabled:opacity-50"
+            disabled={isBusy}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/10 text-xs font-semibold transition-colors disabled:opacity-50"
           >
             <Trash2 size={14} /> Delete Question
           </button>
@@ -69,7 +76,7 @@ const QuestionEditor = ({
       {isLocked && (
         <div
           role="status"
-          className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-medium"
+          className="flex items-start gap-2.5 p-3.5 rounded-xl bg-champagne-500/10 border border-champagne-500/30 text-champagne-700 dark:text-champagne-300 text-xs font-medium"
         >
           <Lock size={16} className="shrink-0 mt-0.5" />
           <div>
@@ -83,7 +90,7 @@ const QuestionEditor = ({
       {formError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold"
+          className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold"
         >
           <AlertCircle size={16} className="shrink-0 mt-0.5" />
           <span>{formError}</span>
@@ -94,7 +101,7 @@ const QuestionEditor = ({
       {successMessage && !formError && (
         <div
           role="status"
-          className="flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold"
+          className="flex items-start gap-2.5 p-3.5 rounded-xl bg-brand-500/10 border border-brand-500/30 text-brand-700 dark:text-brand-300 text-xs font-semibold"
         >
           <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
           <span>{successMessage}</span>
@@ -108,20 +115,26 @@ const QuestionEditor = ({
             htmlFor="qb-question-text"
             className="block text-sm font-semibold text-[var(--text)] mb-1.5"
           >
-            Question Text <span className="text-rose-500">*</span>
+            Question Text <span className="text-red-500">*</span>
           </label>
           <textarea
             id="qb-question-text"
             rows={3}
-            disabled={isSaving || isLocked}
+            maxLength={MAX_QUESTION_TEXT_LENGTH}
+            disabled={isBusy || isLocked}
             value={formData.text}
             onChange={(e) => onTextChange(e.target.value)}
             placeholder="Type the question you want candidates to answer..."
             className="w-full px-4 py-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 disabled:opacity-60 transition-all"
           />
-          <p className="text-xs text-[var(--muted)] mt-1.5">
-            Write a clear, self-contained prompt. Candidates will see this exactly as entered.
-          </p>
+          <div className="flex items-start justify-between gap-3 mt-1.5">
+            <p className="text-xs text-[var(--muted)]">
+              Write a clear, self-contained prompt. Candidates will see this exactly as entered.
+            </p>
+            <span className="text-[11px] text-[var(--muted)] shrink-0 tabular-nums">
+              {formData.text.length}/{MAX_QUESTION_TEXT_LENGTH}
+            </span>
+          </div>
         </div>
 
         {/* Answer Options */}
@@ -129,7 +142,7 @@ const QuestionEditor = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="block text-sm font-semibold text-[var(--text)]">
-                Answer Options <span className="text-rose-500">*</span>
+                Answer Options <span className="text-red-500">*</span>
               </span>
               <p className="text-xs text-[var(--muted)]">
                 Click the circle next to an option to mark it as the single correct answer.
@@ -139,7 +152,7 @@ const QuestionEditor = ({
               <button
                 type="button"
                 onClick={onAddOption}
-                disabled={isSaving}
+                disabled={isBusy}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--primary)] text-xs font-semibold text-[var(--text)] transition-colors disabled:opacity-50"
               >
                 <Plus size={14} /> Add Option
@@ -166,14 +179,14 @@ const QuestionEditor = ({
                   key={idx}
                   className={`flex items-center gap-2.5 p-2 rounded-xl border transition-all ${
                     isCorrect
-                      ? 'bg-emerald-500/10 border-emerald-500/50'
+                      ? 'bg-brand-500/10 border-brand-500/50'
                       : 'bg-[var(--surface-2)]/70 border-[var(--border)]'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => onSelectCorrectOption(idx)}
-                    disabled={isSaving || isLocked || opt.trim() === ''}
+                    disabled={isBusy || isLocked || opt.trim() === ''}
                     aria-label={`Mark option ${letter} as correct answer`}
                     aria-pressed={isCorrect}
                     title={
@@ -183,7 +196,7 @@ const QuestionEditor = ({
                     }
                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-xs font-bold border transition-all focus:outline-none focus:ring-2 focus:ring-[var(--primary)] ${
                       isCorrect
-                        ? 'bg-emerald-500 text-white border-emerald-500'
+                        ? 'bg-brand-500 text-white border-brand-500'
                         : 'bg-[var(--surface)] text-[var(--muted)] border-[var(--border)] hover:border-[var(--primary)]'
                     } disabled:opacity-50 disabled:cursor-not-allowed`}
                   >
@@ -192,7 +205,8 @@ const QuestionEditor = ({
 
                   <input
                     type="text"
-                    disabled={isSaving || isLocked}
+                    maxLength={MAX_OPTION_TEXT_LENGTH}
+                    disabled={isBusy || isLocked}
                     value={opt}
                     onChange={(e) => onOptionChange(idx, e.target.value)}
                     placeholder={`Option ${letter}`}
@@ -201,7 +215,7 @@ const QuestionEditor = ({
                   />
 
                   {isCorrect && (
-                    <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                    <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-brand-500/20 text-brand-700 dark:text-brand-300">
                       Correct
                     </span>
                   )}
@@ -210,10 +224,10 @@ const QuestionEditor = ({
                     <button
                       type="button"
                       onClick={() => onRemoveOption(idx)}
-                      disabled={isSaving}
+                      disabled={isBusy}
                       aria-label={`Remove option ${letter}`}
                       title={`Remove Option ${letter}`}
-                      className="p-1.5 rounded-lg text-[var(--muted)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors disabled:opacity-50"
+                      className="p-1.5 rounded-lg text-[var(--muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-50"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -249,7 +263,7 @@ const QuestionEditor = ({
                   type="number"
                   min="1"
                   step="any"
-                  disabled={isSaving || isLocked}
+                  disabled={isBusy || isLocked}
                   value={formData.marks}
                   onChange={(e) => onMarksChange(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)] disabled:opacity-60"
@@ -267,7 +281,7 @@ const QuestionEditor = ({
                   type="number"
                   min="0"
                   step="any"
-                  disabled={isSaving || isLocked}
+                  disabled={isBusy || isLocked}
                   value={formData.negativeMarks}
                   onChange={(e) => onNegativeMarksChange(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)] disabled:opacity-60"
@@ -283,7 +297,7 @@ const QuestionEditor = ({
             <button
               type="button"
               onClick={onDiscard}
-              disabled={!isDirty || isSaving}
+              disabled={!isDirty || isBusy}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <RotateCcw size={14} /> Discard Changes
@@ -293,7 +307,7 @@ const QuestionEditor = ({
               <button
                 type="button"
                 onClick={(e) => onSubmit(e, { addAnother: true })}
-                disabled={isSaving}
+                disabled={isBusy}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--primary)]/40 bg-[var(--primary)]/10 hover:bg-[var(--primary)]/20 text-[var(--primary)] text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Plus size={14} /> Save &amp; Add Next
@@ -301,7 +315,7 @@ const QuestionEditor = ({
 
               <button
                 type="submit"
-                disabled={isSaving}
+                disabled={isBusy}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Save size={14} />{' '}

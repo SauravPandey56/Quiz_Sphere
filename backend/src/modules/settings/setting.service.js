@@ -5,7 +5,11 @@ export const listActiveSettings = async () => {
   return SystemSetting.find({ isActive: true });
 };
 
-export const createOrReactivateSetting = async ({ type, value }) => {
+export const createOrReactivateSetting = async ({ type, value } = {}) => {
+  if (typeof type !== 'string' || typeof value !== 'string' || !value.trim()) {
+    throw new ServiceError(400, 'Setting type and value are required');
+  }
+
   const settingExists = await SystemSetting.findOne({ type, value });
 
   if (settingExists) {

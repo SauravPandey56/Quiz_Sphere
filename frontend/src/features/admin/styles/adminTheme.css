@@ -1,0 +1,179 @@
+/*
+ * Admin panel design tokens. Scoped to .adm (the admin shell) so candidate and
+ * examiner pages are untouched. Light is the default; html.dark (ThemeContext)
+ * switches to the dark set. Components reference roles, never raw hex.
+ */
+.adm {
+  color-scheme: light;
+
+  /* Foundation */
+  --adm-bg: #f6f7f6;
+  --adm-surface: #ffffff;
+  --adm-surface-2: #f7f8f7;
+  --adm-surface-3: #eff1f0;
+  --adm-border: #e1e5e3;
+  --adm-border-strong: #c9cfcc;
+
+  /* Navy chrome (sidebar) is navy in both themes */
+  --adm-nav-bg: #142d27;
+  --adm-nav-bg-2: #1f3b34;
+  --adm-nav-border: rgba(255, 255, 255, 0.07);
+  --adm-nav-text: #abc3bb;
+  --adm-nav-text-strong: #f7f8f7;
+  --adm-nav-hover: rgba(255, 255, 255, 0.06);
+  --adm-nav-active: rgba(22, 160, 133, 0.22);
+
+  /* Text */
+  --adm-text: #1b201e;
+  --adm-text-2: #3f4743;
+  --adm-muted: #5f6964;
+  --adm-faint: #9aa39f;
+
+  /* Brand */
+  --adm-primary: #0f7a65;
+  --adm-primary-hover: #0c6251;
+  --adm-primary-soft: rgba(22, 160, 133, 0.1);
+  --adm-primary-ring: rgba(22, 160, 133, 0.35);
+  --adm-on-primary: #ffffff;
+  --adm-gold: #87603a;
+  --adm-gold-bright: #e5c6a0;
+  --adm-gold-soft: rgba(229, 198, 160, 0.28);
+
+  /* Status (always paired with an icon or label) */
+  --adm-success: #0f7a65;
+  --adm-success-soft: rgba(22, 160, 133, 0.1);
+  --adm-warning: #87603a;
+  --adm-warning-soft: rgba(229, 198, 160, 0.3);
+  --adm-danger: #c62828;
+  --adm-danger-hover: #a91f1f;
+  --adm-danger-soft: rgba(198, 40, 40, 0.08);
+  --adm-info: #2a4a41;
+  --adm-info-soft: rgba(20, 45, 39, 0.08);
+  --adm-neutral-soft: rgba(110, 120, 115, 0.12);
+
+  /* Shape & depth */
+  --adm-radius-sm: 8px;
+  --adm-radius: 12px;
+  --adm-radius-lg: 16px;
+  --adm-shadow-sm: 0 1px 2px rgba(20, 45, 39, 0.05);
+  --adm-shadow: 0 1px 2px rgba(20, 45, 39, 0.04), 0 6px 20px -8px rgba(20, 45, 39, 0.14);
+  --adm-shadow-lg: 0 24px 64px -16px rgba(11, 26, 22, 0.35);
+  --adm-overlay: rgba(11, 26, 22, 0.55);
+
+  --adm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --adm-font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+
+  background: var(--adm-bg);
+  color: var(--adm-text);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+html.dark .adm {
+  color-scheme: dark;
+
+  --adm-bg: #0b1714;
+  --adm-surface: #11211d;
+  --adm-surface-2: #152923;
+  --adm-surface-3: #1a322b;
+  --adm-border: #24413a;
+  --adm-border-strong: #2f5248;
+
+  --adm-nav-bg: #0e1f1b;
+  --adm-nav-bg-2: #142d27;
+
+  --adm-text: #eff1f0;
+  --adm-text-2: #c9cfcc;
+  --adm-muted: #9aa39f;
+  --adm-faint: #6e7873;
+
+  --adm-primary: #16a085;
+  --adm-primary-hover: #34af93;
+  --adm-primary-soft: rgba(22, 160, 133, 0.16);
+  --adm-primary-ring: rgba(22, 160, 133, 0.45);
+  --adm-gold: #e5c6a0;
+  --adm-gold-bright: #e5c6a0;
+  --adm-gold-soft: rgba(229, 198, 160, 0.14);
+
+  --adm-success: #34af93;
+  --adm-success-soft: rgba(22, 160, 133, 0.16);
+  --adm-warning: #e5c6a0;
+  --adm-warning-soft: rgba(229, 198, 160, 0.14);
+  --adm-danger: #f87171;
+  --adm-danger-hover: #fa8a8a;
+  --adm-danger-soft: rgba(248, 113, 113, 0.14);
+  --adm-info: #abc3bb;
+  --adm-info-soft: rgba(171, 195, 187, 0.12);
+  --adm-neutral-soft: rgba(154, 163, 159, 0.14);
+
+  --adm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --adm-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px -10px rgba(0, 0, 0, 0.5);
+  --adm-shadow-lg: 0 24px 64px -16px rgba(0, 0, 0, 0.7);
+  --adm-overlay: rgba(4, 10, 8, 0.7);
+}
+
+/* Smooth theme switching on the surfaces that change */
+.adm,
+.adm .adm-themed {
+  transition: background-color 200ms var(--adm-ease), border-color 200ms var(--adm-ease), color 200ms var(--adm-ease);
+}
+
+.adm .adm-heading { font-family: var(--adm-font-heading); letter-spacing: -0.015em; }
+.adm .adm-num { font-variant-numeric: tabular-nums; }
+
+/* Focus ring: visible for keyboard users only */
+.adm :focus-visible {
+  outline: 2px solid var(--adm-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.adm-nav :focus-visible { outline-color: var(--adm-gold-bright); }
+
+/* Scrollbars */
+.adm .adm-scroll { scrollbar-width: thin; scrollbar-color: var(--adm-border-strong) transparent; }
+.adm .adm-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.adm .adm-scroll::-webkit-scrollbar-thumb { background: var(--adm-border-strong); border-radius: 8px; }
+.adm-nav .adm-scroll { scrollbar-color: rgba(255, 255, 255, 0.12) transparent; }
+
+/* Card hover lift (subtle) */
+.adm .adm-lift { transition: transform 180ms var(--adm-ease), box-shadow 180ms var(--adm-ease), border-color 180ms var(--adm-ease); }
+.adm .adm-lift:hover { transform: translateY(-2px); box-shadow: var(--adm-shadow); border-color: var(--adm-border-strong); }
+
+/* Skeleton shimmer */
+.adm .adm-skeleton {
+  background: linear-gradient(90deg, var(--adm-surface-3) 0%, var(--adm-surface-2) 50%, var(--adm-surface-3) 100%);
+  background-size: 200% 100%;
+  animation: adm-shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--adm-radius-sm);
+}
+@keyframes adm-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Section enter */
+.adm .adm-enter { animation: adm-enter 260ms var(--adm-ease) both; }
+@keyframes adm-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Dialog / popover transitions */
+.adm-overlay-in { animation: adm-fade 180ms ease-out both; }
+.adm-dialog-in { animation: adm-pop 200ms var(--adm-ease) both; }
+.adm-menu-in { animation: adm-pop-sm 150ms var(--adm-ease) both; transform-origin: top right; }
+.adm-toast-in { animation: adm-toast 220ms var(--adm-ease) both; }
+@keyframes adm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes adm-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes adm-pop-sm { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes adm-toast { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Recharts: keep tooltips and focus rings tidy */
+.adm .recharts-wrapper:focus, .adm .recharts-surface:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .adm *, .adm *::before, .adm *::after,
+  .adm-overlay-in, .adm-dialog-in, .adm-menu-in, .adm-toast-in {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  .adm .adm-lift:hover { transform: none; }
+}
+
+/* Portaled layers (dialogs, toasts) carry the tokens without painting a background */
+.adm.adm-portal { background: transparent; }

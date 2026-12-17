@@ -1,0 +1,3 @@
+# Per-run generated secrets, ids, logs and results. Never commit.
+.run/
+results/

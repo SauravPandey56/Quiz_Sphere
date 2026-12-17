@@ -7,12 +7,14 @@ import { useNavigate } from 'react-router-dom';
 
 const Sidebar = ({ menuItems, activeTab, setActiveTab, userRole, customHeader, customTopSpace }) => {
   const { isSidebarOpen, setIsSidebarOpen } = useContext(DashboardContext);
-  const { logout } = useContext(AuthContext);
+  const { logout, user, adminPortalPath } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const handleLogout = () => {
+    // Admins return to the admin portal sign-in, everyone else to /login.
+    const next = user?.isAdminSession && adminPortalPath ? adminPortalPath : '/login';
     logout();
-    navigate('/login');
+    navigate(next);
   };
 
   const handleTabClick = (id) => {

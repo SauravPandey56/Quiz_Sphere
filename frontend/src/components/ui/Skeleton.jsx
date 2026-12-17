@@ -17,7 +17,7 @@ export const Skeleton = ({
 
   return (
     <div
-      className={`bg-[#1C2540] animate-pulse border border-[#2A3556]/40 ${variantStyles[variant] || variantStyles.rectangular} ${className}`}
+      className={`bg-[#18302A] animate-pulse border border-[#24413A]/40 ${variantStyles[variant] || variantStyles.rectangular} ${className}`}
       style={{
         width: width,
         height: height,

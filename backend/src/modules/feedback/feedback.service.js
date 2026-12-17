@@ -1,9 +1,14 @@
 import Feedback from './feedback.model.js';
 import { ServiceError } from '../../shared/errors/ServiceError.js';
 
-export const createFeedback = async ({ name, email, subject, message }) => {
-  if (!name || !email || !message) {
+const isText = (value) => typeof value === 'string' && value.trim() !== '';
+
+export const createFeedback = async ({ name, email, subject, message } = {}) => {
+  if (!isText(name) || !isText(email) || !isText(message)) {
     throw new ServiceError(400, 'All fields are required.');
+  }
+  if (subject !== undefined && subject !== null && typeof subject !== 'string') {
+    throw new ServiceError(400, 'Subject must be text.');
   }
   return Feedback.create({ name, email, subject, message });
 };

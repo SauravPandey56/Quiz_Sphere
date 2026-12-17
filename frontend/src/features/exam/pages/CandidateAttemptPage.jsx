@@ -27,21 +27,21 @@ const CandidateAttemptPage = () => {
     handleSubmit,
     startTest,
   } = useExamAttempt(attemptId);
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-slate-50"><div className="p-8 text-center animate-pulse text-indigo-600 font-bold">Synchronizing Encrypted Test Environment...</div></div>;
+  if (loading) return <div className="min-h-screen flex-1 min-w-0 flex items-center justify-center bg-slate-50"><div className="p-8 text-center animate-pulse text-brand-600 font-bold">Synchronizing Encrypted Test Environment...</div></div>;
   if (error) return <div className="p-8 text-center text-red-500 font-bold bg-slate-50 min-h-screen">{error}</div>;
 
   if (!isStarted) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden z-10">
-        <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-indigo-500 rounded-full mix-blend-multiply filter blur-[150px] opacity-20 pointer-events-none -z-10"></div>
-        <div className="absolute bottom-0 left-0 w-1/2 h-1/2 bg-[#06B6D4] rounded-full mix-blend-multiply filter blur-[150px] opacity-20 pointer-events-none -z-10"></div>
+      <div className="min-h-screen flex-1 min-w-0 bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden z-10">
+        <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-brand-500 rounded-full mix-blend-multiply filter blur-[150px] opacity-20 pointer-events-none -z-10"></div>
+        <div className="absolute bottom-0 left-0 w-1/2 h-1/2 bg-[#E5C6A0] rounded-full mix-blend-multiply filter blur-[150px] opacity-20 pointer-events-none -z-10"></div>
 
         <div className="max-w-3xl mx-auto p-12 bg-white/70 backdrop-blur-xl shadow-2xl rounded-[32px] text-center border border-white/50 relative">
           <h2 className="text-4xl font-black text-slate-800 mb-8 tracking-tight leading-tight">{quiz?.title}</h2>
 
-          <div className="bg-amber-50 border border-amber-200 text-amber-800 p-8 rounded-2xl mb-10 text-left space-y-5 shadow-sm shadow-amber-500/5">
-             <h3 className="font-bold flex items-center text-xl tracking-tight"><AlertCircle className="mr-3 text-amber-600"/> Security & Proctoring Environment</h3>
-             <ul className="list-disc pl-6 space-y-3 text-amber-900/80 font-medium">
+          <div className="bg-champagne-50 border border-champagne-200 text-champagne-800 p-8 rounded-2xl mb-10 text-left space-y-5 shadow-sm shadow-champagne-500/5">
+             <h3 className="font-bold flex items-center text-xl tracking-tight"><AlertCircle className="mr-3 text-champagne-600"/> Security & Proctoring Environment</h3>
+             <ul className="list-disc pl-6 space-y-3 text-champagne-900/80 font-medium">
                <li>You <b>must</b> complete the test entirely in Fullscreen mode.</li>
                <li>Do <b>not</b> switch tabs, minimize the browser, or open other background applications.</li>
                <li>System interactions, right-clicking, and keyboard shortcuts are intentionally disabled.</li>
@@ -51,7 +51,7 @@ const CandidateAttemptPage = () => {
 
           <button
             onClick={startTest}
-            className="bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-black py-4 px-12 rounded-2xl shadow-xl shadow-indigo-500/30 transition-all hover:-translate-y-1 group flex items-center justify-center space-x-3 mx-auto text-xl w-full sm:w-auto"
+            className="bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white font-black py-4 px-12 rounded-2xl shadow-xl shadow-brand-500/30 transition-all hover:-translate-y-1 group flex items-center justify-center space-x-3 mx-auto text-xl w-full sm:w-auto"
           >
             <Maximize size={24} className="group-hover:scale-110 transition-transform" />
             <span>Enter Secure Fullscreen</span>
@@ -77,14 +77,14 @@ const CandidateAttemptPage = () => {
     <>
     {quiz?.isPaused && (
       <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-slate-900/95 backdrop-blur-md text-white px-4 text-center">
-        <AlertCircle size={64} className="text-amber-500 mb-6 animate-pulse"/>
+        <AlertCircle size={64} className="text-champagne-500 mb-6 animate-pulse"/>
         <h1 className="text-4xl font-black mb-4 tracking-tight text-white">EXAM TEMPORARILY PAUSED</h1>
         <p className="text-lg max-w-2xl text-slate-300">An administrator has paused the testing environment. Your timer will automatically adjust if necessary. Do not close this window or exit fullscreen.</p>
       </div>
     )}
-    <div className="min-h-screen bg-slate-50 flex flex-col pt-16 relative overflow-hidden">
+    <div className="min-h-screen flex-1 min-w-0 bg-slate-50 flex flex-col pt-16 relative overflow-hidden">
       {/* Background aesthetics */}
-      <div className="fixed top-0 right-0 w-1/3 h-1/2 bg-[#4F46E5]/10 rounded-full blur-[150px] pointer-events-none"></div>
+      <div className="fixed top-0 right-0 w-1/3 h-1/2 bg-[#0F7A65]/10 rounded-full blur-[150px] pointer-events-none"></div>
 
       {/* Header Bar */}
       <header className="fixed top-0 left-0 right-0 h-16 bg-white/80 backdrop-blur-xl border-b border-white/50 z-50 flex items-center justify-between px-6 shadow-[0_4px_30px_rgb(0,0,0,0.03)]">
@@ -102,14 +102,16 @@ const CandidateAttemptPage = () => {
             </div>
             <button
                onClick={() => handleSubmit(false)}
-               className="bg-gradient-to-r from-emerald-500 to-emerald-400 text-white font-bold py-2.5 px-6 rounded-lg shadow-md shadow-emerald-500/20 hover:-translate-y-0.5 transition-all text-sm flex items-center"
+               className="bg-gradient-to-r from-brand-500 to-brand-400 text-white font-bold py-2.5 px-6 rounded-lg shadow-md shadow-brand-500/20 hover:-translate-y-0.5 transition-all text-sm flex items-center"
             >
                <CheckCircle size={16} className="mr-2"/> Submit Exam
             </button>
          </div>
       </header>
 
-      <div className="flex flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 gap-8 z-10 relative">
+      {/* Stacks below lg so the palette is reachable on phones/tablets; the
+          fixed-width sidebar was pushed off-screen in a single row. */}
+      <div className="flex flex-col lg:flex-row flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 gap-8 z-10 relative">
 
          {/* Main Question Area */}
          <div className="flex-1 flex flex-col">
@@ -119,14 +121,14 @@ const CandidateAttemptPage = () => {
                  {/* Internal Question Header */}
                  <div className="flex justify-between items-start mb-8 pb-6 border-b border-slate-100">
                     <h2 className="text-2xl font-bold text-slate-800 flex items-center font-mono">
-                      <span className="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-lg mr-3 shadow-inner">Q{currentQuestionIndex + 1}</span>
+                      <span className="bg-brand-100 text-brand-700 px-3 py-1 rounded-lg mr-3 shadow-inner">Q{currentQuestionIndex + 1}</span>
                     </h2>
 
                     <button
                        onClick={() => toggleReviewMark(currentQ._id)}
-                       className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-bold text-sm transition-colors border ${reviewMarks[currentQ._id] ? 'bg-amber-100 border-amber-200 text-amber-700' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`}
+                       className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-bold text-sm transition-colors border ${reviewMarks[currentQ._id] ? 'bg-champagne-100 border-champagne-200 text-champagne-700' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`}
                     >
-                       <Flag size={16} className={reviewMarks[currentQ._id] ? 'fill-amber-500 outline-none stroke-amber-500' : ''}/>
+                       <Flag size={16} className={reviewMarks[currentQ._id] ? 'fill-champagne-500 outline-none stroke-champagne-500' : ''}/>
                        <span>{reviewMarks[currentQ._id] ? 'Marked for Review' : 'Mark for Review'}</span>
                     </button>
                  </div>
@@ -145,7 +147,7 @@ const CandidateAttemptPage = () => {
                      return (
                        <label
                          key={`${currentQ._id}-${idx}`}
-                         className={`group flex items-center p-5 rounded-2xl cursor-pointer transition-all duration-300 border-2 ${isSelected ? 'border-indigo-500 bg-indigo-50/70 shadow-md transform scale-[1.01]' : 'border-slate-200/60 hover:border-indigo-300 hover:bg-slate-50/80 hover:shadow-sm'}`}
+                         className={`group flex items-center p-5 rounded-2xl cursor-pointer transition-all duration-300 border-2 ${isSelected ? 'border-brand-500 bg-brand-50/70 shadow-md transform scale-[1.01]' : 'border-slate-200/60 hover:border-brand-300 hover:bg-slate-50/80 hover:shadow-sm'}`}
                        >
                          <input
                            type="radio" name={`question-${currentQ._id}`} value={optValue}
@@ -153,12 +155,12 @@ const CandidateAttemptPage = () => {
                            onChange={() => handleOptionSelect(currentQ._id, optValue)}
                            className="hidden"
                          />
-                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg mr-5 transition-all duration-300 ${isSelected ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200 scale-110' : 'bg-slate-100 border border-slate-200 text-slate-400 group-hover:bg-indigo-100 group-hover:text-indigo-600 group-hover:border-indigo-200'}`}>
+                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg mr-5 transition-all duration-300 ${isSelected ? 'bg-brand-600 text-white shadow-lg shadow-brand-200 scale-110' : 'bg-slate-100 border border-slate-200 text-slate-400 group-hover:bg-brand-100 group-hover:text-brand-600 group-hover:border-brand-200'}`}>
                            {letters[idx]}
                          </div>
-                         <span className={`text-lg transition-colors font-medium flex-1 ${isSelected ? 'text-indigo-900' : 'text-slate-700 group-hover:text-slate-900'}`}>{optText}</span>
+                         <span className={`text-lg transition-colors font-medium flex-1 ${isSelected ? 'text-brand-900' : 'text-slate-700 group-hover:text-slate-900'}`}>{optText}</span>
 
-                         {isSelected && <CheckCircle className="text-indigo-500 ml-4 animate-in fade-in zoom-in" size={24}/>}
+                         {isSelected && <CheckCircle className="text-brand-500 ml-4 animate-in fade-in zoom-in" size={24}/>}
                        </label>
                      );
                    })}
@@ -177,7 +179,7 @@ const CandidateAttemptPage = () => {
                     <button
                        onClick={handleNextQuestion}
                        disabled={currentQuestionIndex === questions.length - 1}
-                       className={`flex items-center px-8 py-3 rounded-xl font-bold transition-all text-sm ${currentQuestionIndex === questions.length - 1 ? 'opacity-0 cursor-default' : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 hover:-translate-y-0.5'}`}
+                       className={`flex items-center px-8 py-3 rounded-xl font-bold transition-all text-sm ${currentQuestionIndex === questions.length - 1 ? 'opacity-0 cursor-default' : 'bg-brand-600 text-white hover:bg-brand-700 shadow-lg shadow-brand-500/20 hover:-translate-y-0.5'}`}
                     >
                        Next <ChevronRight size={16} className="ml-1"/>
                     </button>
@@ -187,7 +189,7 @@ const CandidateAttemptPage = () => {
          </div>
 
          {/* Sidebar Navigation Palette */}
-         <div className="w-80 shrink-0 flex flex-col space-y-6">
+         <div className="w-full lg:w-80 shrink-0 flex flex-col space-y-6">
 
             {/* Legend / Status Card */}
             <div className="bg-white/80 backdrop-blur-xl border border-white/50 rounded-3xl p-6 shadow-xl">
@@ -195,20 +197,20 @@ const CandidateAttemptPage = () => {
 
                <div className="flex items-center justify-between mb-4 bg-slate-50 border border-slate-100 p-3 rounded-xl">
                   <span className="text-xs font-bold text-slate-600 uppercase">Completion Rate</span>
-                  <span className="text-sm font-black text-indigo-600">{progressCount} / {questions.length}</span>
+                  <span className="text-sm font-black text-brand-600">{progressCount} / {questions.length}</span>
                </div>
 
                <div className="w-full bg-slate-100 rounded-full h-2 mb-6 overflow-hidden">
-                  <div className="bg-indigo-500 h-2 rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }}></div>
+                  <div className="bg-brand-500 h-2 rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }}></div>
                </div>
 
                <div className="space-y-3">
                   <div className="flex items-center justify-between text-xs font-semibold">
-                     <div className="flex items-center"><div className="w-4 h-4 rounded-md bg-emerald-500 shadow-sm shadow-emerald-500/20 mr-3"></div> Answered</div>
+                     <div className="flex items-center"><div className="w-4 h-4 rounded-md bg-brand-500 shadow-sm shadow-brand-500/20 mr-3"></div> Answered</div>
                      <span className="text-slate-400">{progressCount}</span>
                   </div>
                   <div className="flex items-center justify-between text-xs font-semibold">
-                     <div className="flex items-center"><div className="w-4 h-4 rounded-md bg-amber-400 shadow-sm shadow-amber-400/20 mr-3"></div> Marked for Review</div>
+                     <div className="flex items-center"><div className="w-4 h-4 rounded-md bg-champagne-400 shadow-sm shadow-champagne-400/20 mr-3"></div> Marked for Review</div>
                      <span className="text-slate-400">{Object.values(reviewMarks).filter(Boolean).length}</span>
                   </div>
                   <div className="flex items-center justify-between text-xs font-semibold">
@@ -228,15 +230,15 @@ const CandidateAttemptPage = () => {
                    const isMarked = reviewMarks[q._id];
                    const isActive = currentQuestionIndex === i;
 
-                   let stateClasses = "bg-white border-slate-200 text-slate-600 hover:border-indigo-300"; // Unanswered
-                   if (isMarked) stateClasses = "bg-amber-400 border-amber-500 text-amber-900"; // Marked (highest visual priority usually)
-                   else if (isAnswered) stateClasses = "bg-emerald-500 border-emerald-600 text-white shadow-emerald-500/20"; // Answered
+                   let stateClasses = "bg-white border-slate-200 text-slate-600 hover:border-brand-300"; // Unanswered
+                   if (isMarked) stateClasses = "bg-champagne-400 border-champagne-500 text-champagne-900"; // Marked (highest visual priority usually)
+                   else if (isAnswered) stateClasses = "bg-brand-500 border-brand-600 text-white shadow-brand-500/20"; // Answered
 
                    return (
                      <button
                        key={q._id}
                        onClick={() => handleSelectQuestionIndex(i)}
-                       className={`w-full aspect-square rounded-xl font-bold text-sm flex items-center justify-center transition-all border ${stateClasses} ${isActive ? 'ring-2 ring-indigo-600 ring-offset-2 scale-110 !font-black shadow-lg z-10' : 'shadow-sm hover:scale-105'}`}
+                       className={`w-full aspect-square rounded-xl font-bold text-sm flex items-center justify-center transition-all border ${stateClasses} ${isActive ? 'ring-2 ring-brand-600 ring-offset-2 scale-110 !font-black shadow-lg z-10' : 'shadow-sm hover:scale-105'}`}
                      >
                        {i + 1}
                      </button>

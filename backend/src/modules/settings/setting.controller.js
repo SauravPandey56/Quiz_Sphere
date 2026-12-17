@@ -1,3 +1,4 @@
+import { sendErrorResponse } from '../../shared/errors/sendErrorResponse.js';
 import {
   listActiveSettings,
   createOrReactivateSetting,
@@ -9,7 +10,7 @@ export const getSettings = async (req, res) => {
     const settings = await listActiveSettings();
     res.json(settings);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    sendErrorResponse(res, error);
   }
 };
 
@@ -18,7 +19,7 @@ export const createSetting = async (req, res) => {
     const { setting, statusCode } = await createOrReactivateSetting(req.body);
     res.status(statusCode).json(setting);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    sendErrorResponse(res, error);
   }
 };
 
@@ -27,6 +28,6 @@ export const deleteSetting = async (req, res) => {
     await removeSettingById(req.params.id);
     res.json({ message: 'Setting removed successfully' });
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    sendErrorResponse(res, error);
   }
 };

@@ -28,7 +28,7 @@ const QuizSphereLogo = ({ animated = true, className = "", size = "md", showText
       {showText && (
         <div className={`font-heading tracking-tight transition-all duration-300 ${textSizeMap[size]}`}>
           <span className="font-semibold text-[var(--text)]">Quiz</span>
-          <span className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary)] to-[#4F8CFF]">
+          <span className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary)] to-[#16A085]">
             Sphere
           </span>
         </div>

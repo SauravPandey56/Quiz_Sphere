@@ -44,3 +44,22 @@ export const submitAttempt = async (attemptId, responses) => {
   });
   return data;
 };
+
+export const duplicateQuizQuestion = async (quizId, questionId) => {
+  const { data } = await apiClient.post(
+    `/api/quizzes/${quizId}/questions/${questionId}/duplicate`
+  );
+  return data;
+};
+
+export const reorderQuizQuestions = async (quizId, questionIds) => {
+  const { data } = await apiClient.put(`/api/quizzes/${quizId}/questions/reorder`, {
+    questionIds,
+  });
+  return data;
+};
+
+export const bulkCreateQuizQuestions = async (quizId, questions) => {
+  const { data } = await apiClient.post(`/api/quizzes/${quizId}/questions/bulk`, { questions });
+  return data;
+};

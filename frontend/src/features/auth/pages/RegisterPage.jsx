@@ -75,10 +75,10 @@ const Register = () => {
 
   const getPasswordStrengthLabel = () => {
     if (passwordStrength === 0) return { label: 'Too short', color: 'text-slate-400' };
-    if (passwordStrength <= 25) return { label: 'Weak', color: 'text-rose-500' };
-    if (passwordStrength <= 50) return { label: 'Fair', color: 'text-amber-500' };
-    if (passwordStrength <= 75) return { label: 'Good', color: 'text-indigo-400' };
-    return { label: 'Strong', color: 'text-emerald-500' };
+    if (passwordStrength <= 25) return { label: 'Weak', color: 'text-red-500' };
+    if (passwordStrength <= 50) return { label: 'Fair', color: 'text-champagne-500' };
+    if (passwordStrength <= 75) return { label: 'Good', color: 'text-brand-400' };
+    return { label: 'Strong', color: 'text-brand-500' };
   };
 
   const validateStep1 = () => {
@@ -173,7 +173,7 @@ const Register = () => {
       
       {/* Subtle Background Radial Glow */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-[var(--primary)]/10 rounded-full blur-[140px] pointer-events-none -z-10"></div>
-      <div className="absolute bottom-0 right-10 w-[400px] h-[300px] bg-[#4F8CFF]/5 rounded-full blur-[120px] pointer-events-none -z-10"></div>
+      <div className="absolute bottom-0 right-10 w-[400px] h-[300px] bg-[#16A085]/5 rounded-full blur-[120px] pointer-events-none -z-10"></div>
 
       {/* Top Header Bar */}
       <header className="w-full max-w-5xl mx-auto px-6 py-6 flex items-center justify-between relative z-10">
@@ -258,7 +258,7 @@ const Register = () => {
           {error && (
             <div 
               role="alert" 
-              className="mb-6 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-sm flex items-center gap-2.5 transition-all"
+              className="mb-6 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm flex items-center gap-2.5 transition-all"
             >
               <AlertCircle size={18} className="shrink-0" />
               <span>{error}</span>
@@ -431,10 +431,10 @@ const Register = () => {
 
                   {/* Password Strength Visual Meter */}
                   <div className="grid grid-cols-4 gap-1.5 mt-2.5">
-                    <div className={`h-1 rounded-full transition-all duration-300 ${passwordStrength >= 25 ? 'bg-rose-500' : 'bg-[var(--border)]'}`}></div>
-                    <div className={`h-1 rounded-full transition-all duration-300 ${passwordStrength >= 50 ? 'bg-amber-500' : 'bg-[var(--border)]'}`}></div>
-                    <div className={`h-1 rounded-full transition-all duration-300 ${passwordStrength >= 75 ? 'bg-indigo-400' : 'bg-[var(--border)]'}`}></div>
-                    <div className={`h-1 rounded-full transition-all duration-300 ${passwordStrength >= 100 ? 'bg-emerald-500' : 'bg-[var(--border)]'}`}></div>
+                    <div className={`h-1 rounded-full transition-all duration-300 ${passwordStrength >= 25 ? 'bg-red-500' : 'bg-[var(--border)]'}`}></div>
+                    <div className={`h-1 rounded-full transition-all duration-300 ${passwordStrength >= 50 ? 'bg-champagne-500' : 'bg-[var(--border)]'}`}></div>
+                    <div className={`h-1 rounded-full transition-all duration-300 ${passwordStrength >= 75 ? 'bg-brand-400' : 'bg-[var(--border)]'}`}></div>
+                    <div className={`h-1 rounded-full transition-all duration-300 ${passwordStrength >= 100 ? 'bg-brand-500' : 'bg-[var(--border)]'}`}></div>
                   </div>
                 </div>
 

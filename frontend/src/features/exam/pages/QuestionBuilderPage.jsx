@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useContext } from 'react';
-import { useParams, useLocation, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useContext, useCallback, useRef } from 'react';
+import { useParams, useLocation, useNavigate, useBlocker } from 'react-router-dom';
 import { List, X, Loader2, AlertCircle } from 'lucide-react';
 import { AuthContext } from '../../auth/context/AuthContext';
 import { fetchQuizStatus } from '../services/examService';
@@ -10,12 +10,20 @@ import QuestionSidebar from '../components/question-builder/QuestionSidebar';
 import QuestionEditor from '../components/question-builder/QuestionEditor';
 import QuestionPreview from '../components/question-builder/QuestionPreview';
 import DeleteQuestionDialog from '../components/question-builder/DeleteQuestionDialog';
+import BulkImportDialog from '../components/question-builder/BulkImportDialog';
+import {
+  shouldBlockBuilderNavigation,
+  resolveBlockedNavigation,
+  getUnsavedChangesMessage,
+} from '../utils/unsavedChangesGuard';
 
 const QuestionBuilderPage = () => {
   const { quizId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
+  // Only quiz authors may open the builder; the backend enforces this too.
+  const canAuthor = user?.role === 'examiner' || user?.role === 'admin';
 
   const [quiz, setQuiz] = useState(location.state?.quiz || null);
   const [quizLoading, setQuizLoading] = useState(!location.state?.quiz);
@@ -23,11 +31,16 @@ const QuestionBuilderPage = () => {
   const [showPreview, setShowPreview] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  // Bulk import text lives here (not in the dialog) so closing and reopening
+  // the dialog keeps it, and the leave-page guards can see it.
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [bulkImportText, setBulkImportText] = useState('');
+  const importPending = bulkImportText.trim() !== '';
 
   useEffect(() => {
     let cancelled = false;
     const loadQuiz = async () => {
-      if (!quizId) return;
+      if (!quizId || !canAuthor) return;
       if (!location.state?.quiz) {
         setQuizLoading(true);
       }
@@ -53,23 +66,62 @@ const QuestionBuilderPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [quizId, location.state]);
+  }, [quizId, location.state, canAuthor]);
+
+  // Set when the user has already confirmed leaving through an in-app control,
+  // so the router blocker below doesn't ask a second time.
+  const allowNavigationRef = useRef(false);
 
   const builder = useQuestionBuilder({
-    quiz,
-    onClose: () => navigate('/'),
+    quiz: canAuthor ? quiz : null,
+    onClose: () => {
+      allowNavigationRef.current = true;
+      navigate('/');
+    },
   });
+
+  // Guard unsaved edits (and pasted-but-not-imported questions) against router
+  // navigation, including browser Back/Forward.
+  const isDirty = builder.isDirty || importPending;
+  const unsavedMessage = getUnsavedChangesMessage({
+    questionDirty: builder.isDirty,
+    importPending,
+  });
+  const blockerFn = useCallback(
+    ({ currentLocation, nextLocation }) =>
+      shouldBlockBuilderNavigation({
+        isDirty,
+        bypass: allowNavigationRef.current,
+        currentLocation,
+        nextLocation,
+      }),
+    [isDirty]
+  );
+  const blocker = useBlocker(blockerFn);
+  const handledBlockKeyRef = useRef(null);
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') {
+      handledBlockKeyRef.current = null;
+      return;
+    }
+    // Ask once per blocked navigation, even if the effect re-runs.
+    const key = blocker.location?.key ?? 'blocked';
+    if (handledBlockKeyRef.current === key) return;
+    handledBlockKeyRef.current = key;
+    resolveBlockedNavigation(blocker, (message) => window.confirm(message), unsavedMessage);
+  }, [blocker, unsavedMessage]);
 
   // Protect unsaved changes against browser refresh or tab close
   useEffect(() => {
-    if (!builder.isDirty) return;
+    if (!isDirty) return;
     const handleBeforeUnload = (e) => {
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [builder.isDirty]);
+  }, [isDirty]);
 
   const isLocked =
     user?.role === 'examiner' &&
@@ -83,6 +135,35 @@ const QuestionBuilderPage = () => {
   );
   const selectedQuestionNumber =
     selectedIndex >= 0 ? selectedIndex + 1 : builder.questions.length + 1;
+
+  // In-app "Back to Dashboard": the builder hook asks about question edits;
+  // pasted import text is asked about here first. One question per kind of work.
+  const handleBack = () => {
+    if (builder.isBusy) return;
+    if (importPending && !builder.isDirty) {
+      if (!window.confirm(getUnsavedChangesMessage({ importPending: true }))) return;
+      setBulkImportText('');
+      allowNavigationRef.current = true;
+      navigate('/');
+      return;
+    }
+    if (importPending && builder.isDirty) {
+      if (!window.confirm(unsavedMessage)) return;
+      allowNavigationRef.current = true;
+      navigate('/');
+      return;
+    }
+    builder.handleRequestClose();
+  };
+
+  const sidebarActionProps = {
+    isBusy: builder.isBusy,
+    isReordering: builder.isReordering,
+    copyOrigins: builder.copyOrigins,
+    onDuplicateQuestion: builder.handleDuplicateQuestion,
+    onReorder: builder.handleReorderQuestions,
+    onOpenBulkImport: () => setBulkImportOpen(true),
+  };
 
   const handleSubmitForReview = async () => {
     if (!quiz || builder.questions.length === 0 || isSubmittingReview) return;
@@ -103,6 +184,27 @@ const QuestionBuilderPage = () => {
     }
   };
 
+  if (!canAuthor) {
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center bg-[var(--bg)] text-[var(--text)] p-6">
+        <div className="max-w-md w-full bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 text-center space-y-4">
+          <AlertCircle size={32} className="mx-auto text-red-500" />
+          <h1 className="text-lg font-bold">Could Not Open Question Builder</h1>
+          <p className="text-xs text-[var(--muted)]">
+            Only examiners and administrators can edit quiz questions.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="px-4 py-2 rounded-xl bg-[var(--primary)] text-white text-xs font-bold"
+          >
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (quizLoading) {
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-[var(--bg)] text-[var(--text)]">
@@ -118,7 +220,7 @@ const QuestionBuilderPage = () => {
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-[var(--bg)] text-[var(--text)] p-6">
         <div className="max-w-md w-full bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 text-center space-y-4">
-          <AlertCircle size={32} className="mx-auto text-rose-500" />
+          <AlertCircle size={32} className="mx-auto text-red-500" />
           <h1 className="text-lg font-bold">Could Not Open Question Builder</h1>
           <p className="text-xs text-[var(--muted)]">{quizError || 'Quiz not found.'}</p>
           <button
@@ -143,7 +245,7 @@ const QuestionBuilderPage = () => {
         isLocked={isLocked}
         showPreview={showPreview}
         onTogglePreview={() => setShowPreview((prev) => !prev)}
-        onBack={builder.handleRequestClose}
+        onBack={handleBack}
         canSubmitForReview={canSubmitForReview}
         isSubmittingReview={isSubmittingReview}
         onSubmitForReview={handleSubmitForReview}
@@ -196,6 +298,15 @@ const QuestionBuilderPage = () => {
                   setMobileSidebarOpen(false);
                 }}
                 onDeleteQuestion={builder.requestDeleteQuestion}
+                {...sidebarActionProps}
+                onDuplicateQuestion={(q) => {
+                  builder.handleDuplicateQuestion(q);
+                  setMobileSidebarOpen(false);
+                }}
+                onOpenBulkImport={() => {
+                  setMobileSidebarOpen(false);
+                  setBulkImportOpen(true);
+                }}
               />
             </div>
           </div>
@@ -208,7 +319,7 @@ const QuestionBuilderPage = () => {
         {builder.loadError && (
           <div
             role="alert"
-            className="mb-4 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center justify-between gap-3"
+            className="mb-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold flex items-center justify-between gap-3"
           >
             <span>{builder.loadError}</span>
             <button
@@ -239,6 +350,7 @@ const QuestionBuilderPage = () => {
               onSelectQuestion={builder.handleSelectQuestion}
               onAddNew={builder.handleStartNewQuestion}
               onDeleteQuestion={builder.requestDeleteQuestion}
+              {...sidebarActionProps}
             />
           </div>
 
@@ -249,6 +361,7 @@ const QuestionBuilderPage = () => {
             selectedQuestionNumber={selectedQuestionNumber}
             formData={builder.formData}
             isSaving={builder.isSaving}
+            isBusy={builder.isBusy}
             isDirty={builder.isDirty}
             isLocked={isLocked}
             formError={builder.formError}
@@ -288,6 +401,16 @@ const QuestionBuilderPage = () => {
           )}
         </div>
       </main>
+
+      <BulkImportDialog
+        isOpen={bulkImportOpen && !isLocked}
+        text={bulkImportText}
+        onTextChange={setBulkImportText}
+        markDistributionType={quiz.markDistributionType}
+        isImporting={builder.isImporting}
+        onImport={builder.importQuestions}
+        onClose={() => setBulkImportOpen(false)}
+      />
 
       <DeleteQuestionDialog
         question={builder.deleteTarget}

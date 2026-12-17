@@ -1,8 +1,12 @@
+import { sendErrorResponse } from '../../shared/errors/sendErrorResponse.js';
 import {
   createQuestionForQuiz,
   listQuestionsForQuiz,
   updateQuestionForQuiz,
-  deleteQuestionForQuiz
+  deleteQuestionForQuiz,
+  duplicateQuestionForQuiz,
+  reorderQuestionsForQuiz,
+  bulkCreateQuestionsForQuiz
 } from './question.service.js';
 
 export const addQuestion = async (req, res) => {
@@ -10,7 +14,7 @@ export const addQuestion = async (req, res) => {
     const question = await createQuestionForQuiz(req.params.quizId, req.user, req.body);
     res.status(201).json(question);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    sendErrorResponse(res, error);
   }
 };
 
@@ -19,7 +23,7 @@ export const getQuestionsForQuiz = async (req, res) => {
     const questions = await listQuestionsForQuiz(req.params.quizId, req.user);
     res.json(questions);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    sendErrorResponse(res, error);
   }
 };
 
@@ -33,7 +37,7 @@ export const updateQuestion = async (req, res) => {
     );
     res.json(question);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    sendErrorResponse(res, error);
   }
 };
 
@@ -42,6 +46,33 @@ export const deleteQuestion = async (req, res) => {
     const result = await deleteQuestionForQuiz(req.params.quizId, req.params.questionId, req.user);
     res.json(result);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    sendErrorResponse(res, error);
+  }
+};
+
+export const duplicateQuestion = async (req, res) => {
+  try {
+    const question = await duplicateQuestionForQuiz(req.params.quizId, req.params.questionId, req.user);
+    res.status(201).json(question);
+  } catch (error) {
+    sendErrorResponse(res, error);
+  }
+};
+
+export const reorderQuestions = async (req, res) => {
+  try {
+    const result = await reorderQuestionsForQuiz(req.params.quizId, req.user, req.body);
+    res.json(result);
+  } catch (error) {
+    sendErrorResponse(res, error);
+  }
+};
+
+export const bulkCreateQuestions = async (req, res) => {
+  try {
+    const result = await bulkCreateQuestionsForQuiz(req.params.quizId, req.user, req.body);
+    res.status(201).json(result);
+  } catch (error) {
+    sendErrorResponse(res, error, undefined, Array.isArray(error.details) ? { errors: error.details } : {});
   }
 };

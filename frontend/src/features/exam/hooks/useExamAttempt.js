@@ -8,6 +8,7 @@ import {
   submitAttempt,
 } from '../services/examService';
 import { getStoredUserInfo } from '../../../services/apiClient';
+import { computeRemainingSeconds } from '../utils/attemptTimer';
 
 export const useExamAttempt = (attemptId) => {
   const navigate = useNavigate();
@@ -49,7 +50,17 @@ export const useExamAttempt = (attemptId) => {
           currentAttempt.sessionStatus === 'submitted' ||
           currentAttempt.sessionStatus === 'auto_submitted'
         ) {
-          navigate('/');
+          // E-09: an attempt the server auto-submitted (time ran out, scored from
+          // the answers saved in time) opens on its result; a manually submitted
+          // one keeps the existing redirect home.
+          if (currentAttempt.sessionStatus === 'auto_submitted') {
+            navigate(`/attempt/${attemptId}/result`, {
+              replace: true,
+              state: { result: currentAttempt, quiz: currentAttempt.quiz },
+            });
+          } else {
+            navigate('/');
+          }
           return;
         }
 
@@ -78,11 +89,8 @@ export const useExamAttempt = (attemptId) => {
           savedResponsesRef.current = { ...restored };
         }
 
-        const startTime = new Date(currentAttempt.startTime || currentAttempt.createdAt).getTime();
-        const endTime = startTime + currentQuiz.duration * 60 * 1000;
-        const remaining = Math.floor((endTime - Date.now()) / 1000);
-
-        setTimeLeft(remaining > 0 ? remaining : 0);
+        // Server deadline vs. server time, so a wrong device clock cannot shift it.
+        setTimeLeft(computeRemainingSeconds(currentAttempt, currentQuiz.duration));
         setLoading(false);
       } catch {
         setError('Failed to load quiz attempt.');
@@ -275,6 +283,16 @@ export const useExamAttempt = (attemptId) => {
     // The interval is recreated only when the exam identity or loading state changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStarted, loading, quiz?.deploymentId, quiz?._id]);
+
+  // E-09: an attempt that loads with no time left is submitted at once (no
+  // confirmation). The countdown below only fires while counting down, so it
+  // would otherwise sit at 00:00. The server decides what is scored.
+  const loadedExpired = !loading && Boolean(quiz) && timeLeft <= 0;
+  useEffect(() => {
+    if (loadedExpired && !isSubmittingRef.current) handleSubmit(true);
+    // handleSubmit is recreated each render; firing once on the transition is intended.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadedExpired]);
 
   useEffect(() => {
     if (!isStarted || loading || timeLeft <= 0) return;

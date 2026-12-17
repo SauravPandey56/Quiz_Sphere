@@ -128,6 +128,56 @@ describe('Question Builder Phase A — Validation, Locking & CRUD', () => {
     });
   });
 
+  it('rejects more than six options (400) and accepts exactly six', async () => {
+    await withMockedQuiz(makeQuiz(), async () => {
+      const seven = mockRes();
+      await addQuestion({
+        params: { quizId: quizId.toString() },
+        user: ownerExaminer,
+        body: { text: 'Pick one', options: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], correctAnswer: 'a', marks: 1 }
+      }, seven);
+      assert.equal(seven.statusCode, 400);
+      assert.match(seven.body.message, /at most 6 options/i);
+
+      const origCreate = Question.create;
+      try {
+        Question.create = async (doc) => ({ ...doc, _id: questionId, toObject() { return { ...doc, _id: questionId }; } });
+        const six = mockRes();
+        await addQuestion({
+          params: { quizId: quizId.toString() },
+          user: ownerExaminer,
+          body: { text: 'Pick one', options: ['a', 'b', 'c', 'd', 'e', 'f'], correctAnswer: 'a', marks: 1 }
+        }, six);
+        assert.equal(six.statusCode, 201);
+        assert.equal(six.body.options.length, 6);
+      } finally {
+        Question.create = origCreate;
+      }
+    });
+  });
+
+  it('rejects over-long question text and option text (400)', async () => {
+    await withMockedQuiz(makeQuiz(), async () => {
+      const longText = mockRes();
+      await addQuestion({
+        params: { quizId: quizId.toString() },
+        user: ownerExaminer,
+        body: { text: 'x'.repeat(2001), options: ['a', 'b'], correctAnswer: 'a', marks: 1 }
+      }, longText);
+      assert.equal(longText.statusCode, 400);
+      assert.match(longText.body.message, /at most 2000 characters/i);
+
+      const longOption = mockRes();
+      await addQuestion({
+        params: { quizId: quizId.toString() },
+        user: ownerExaminer,
+        body: { text: 'Pick one', options: ['a', 'y'.repeat(501)], correctAnswer: 'a', marks: 1 }
+      }, longOption);
+      assert.equal(longOption.statusCode, 400);
+      assert.match(longOption.body.message, /at most 500 characters/i);
+    });
+  });
+
   it('rejects missing correctAnswer without throwing 500 (400)', async () => {
     await withMockedQuiz(makeQuiz(), async () => {
       const req = {

@@ -1,5 +1,11 @@
 import mongoose from 'mongoose';
 
+// Review/approval workflow states. Quizzes created before 2026-04-22 may be
+// stored with no status (or an unknown one); they are treated as DRAFT, which
+// is also the schema default Mongoose applies when such a document is loaded.
+export const QUIZ_STATUSES = ['DRAFT', 'REVIEW', 'APPROVED'];
+export const normalizeQuizStatus = (status) => (QUIZ_STATUSES.includes(status) ? status : 'DRAFT');
+
 const quizSchema = new mongoose.Schema({
   title: {
     type: String,
@@ -35,7 +41,7 @@ const quizSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['DRAFT', 'REVIEW', 'APPROVED'],
+    enum: QUIZ_STATUSES,
     default: 'DRAFT'
   },
 

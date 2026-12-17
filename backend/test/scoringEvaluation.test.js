@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 
@@ -33,8 +33,22 @@ const candidateUser = {
   name: 'Candidate User'
 };
 
+// Submission now finalizes with an atomic ExamSession.findOneAndUpdate guarded
+// by status 'in_progress' (E-03). This stub applies the $set to the latest
+// mock session the same way MongoDB would, so the assertions below still read
+// the persisted values from the session object.
+let lastMockSession = null;
+const origFindOneAndUpdate = ExamSession.findOneAndUpdate;
+ExamSession.findOneAndUpdate = async (filter, update) => {
+  const target = lastMockSession;
+  if (!target || String(filter._id) !== String(target._id) || target.status !== filter.status) return null;
+  Object.assign(target, update.$set);
+  return target;
+};
+after(() => { ExamSession.findOneAndUpdate = origFindOneAndUpdate; });
+
 function createMockSession({ attemptId, deploymentId, candidate = candidateId }) {
-  const session = {
+  const session = lastMockSession = {
     _id: attemptId,
     candidate,
     examDeployment: deploymentId,
@@ -62,6 +76,7 @@ function createMockDeployment({ deploymentId, quizId, markDistributionType = 'in
       markDistributionType,
       totalMarks,
       isActive: true,
+      status: 'APPROVED',
       course: { name: 'Course 101' }
     }
   };

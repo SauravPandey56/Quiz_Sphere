@@ -1,9 +1,7 @@
 import apiClient from '../../../services/apiClient';
+import { fetchAllQuizzes } from '../../../services/fetchAllQuizzes';
 
-export const fetchExaminerQuizzes = async () => {
-  const { data } = await apiClient.get('/api/quizzes');
-  return data.quizzes;
-};
+export const fetchExaminerQuizzes = () => fetchAllQuizzes(apiClient);
 
 export const fetchExaminerStats = async () => {
   const { data } = await apiClient.get('/api/quizzes/examiner-stats');

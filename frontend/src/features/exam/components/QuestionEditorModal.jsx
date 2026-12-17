@@ -28,7 +28,7 @@ const QuestionEditorModal = ({ quiz, onClose }) => {
           <div>
             <h2 className="text-2xl font-bold text-slate-800">Question Editor</h2>
             <p className="text-slate-500 text-sm">
-              Editing questions for: <span className="font-semibold text-indigo-600">{quiz.title}</span>
+              Editing questions for: <span className="font-semibold text-brand-600">{quiz.title}</span>
             </p>
           </div>
           <button
@@ -44,7 +44,7 @@ const QuestionEditorModal = ({ quiz, onClose }) => {
         <div className="p-6 flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Form */}
           <div className="space-y-4">
-            <h3 className="text-lg font-bold text-indigo-700 border-b pb-2">Add New Question</h3>
+            <h3 className="text-lg font-bold text-brand-700 border-b pb-2">Add New Question</h3>
 
             {formError && (
               <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
@@ -52,7 +52,7 @@ const QuestionEditorModal = ({ quiz, onClose }) => {
               </div>
             )}
             {successMessage && (
-              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+              <div className="p-3 rounded-lg bg-brand-50 border border-brand-200 text-brand-700 text-xs font-semibold">
                 {successMessage}
               </div>
             )}
@@ -65,7 +65,7 @@ const QuestionEditorModal = ({ quiz, onClose }) => {
                   disabled={isSaving}
                   value={formData.text}
                   onChange={(e) => handleTextChange(e.target.value)}
-                  className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-indigo-500 outline-none transition-all disabled:bg-slate-50"
+                  className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-brand-500 outline-none transition-all disabled:bg-slate-50"
                   rows="2"
                 ></textarea>
               </div>
@@ -80,7 +80,7 @@ const QuestionEditorModal = ({ quiz, onClose }) => {
                       disabled={isSaving || opt.trim() === ''}
                       checked={formData.correctOptionIndex === i && opt.trim() !== ''}
                       onChange={() => handleSelectCorrectOption(i)}
-                      className="w-5 h-5 text-indigo-600 cursor-pointer disabled:cursor-not-allowed"
+                      className="w-5 h-5 text-brand-600 cursor-pointer disabled:cursor-not-allowed"
                     />
                     <input
                       required
@@ -89,7 +89,7 @@ const QuestionEditorModal = ({ quiz, onClose }) => {
                       value={opt}
                       onChange={(e) => handleOptionChange(i, e.target.value)}
                       placeholder={`Option ${i + 1}`}
-                      className="flex-1 border rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all disabled:bg-slate-50"
+                      className="flex-1 border rounded-lg p-2 text-sm focus:ring-2 focus:ring-brand-500 outline-none transition-all disabled:bg-slate-50"
                     />
                   </div>
                 ))}
@@ -132,7 +132,7 @@ const QuestionEditorModal = ({ quiz, onClose }) => {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-3 rounded-lg flex items-center justify-center transition-all shadow-md active:scale-95 mt-4"
+                className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-3 rounded-lg flex items-center justify-center transition-all shadow-md active:scale-95 mt-4"
               >
                 <Plus size={18} className="mr-2" /> {isSaving ? 'Saving Question...' : 'Inject Question'}
               </button>
@@ -146,7 +146,7 @@ const QuestionEditorModal = ({ quiz, onClose }) => {
             </h3>
             <div className="space-y-3 overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar">
               {isLoading && (
-                <p className="text-indigo-500 text-sm font-medium animate-pulse py-4">
+                <p className="text-brand-500 text-sm font-medium animate-pulse py-4">
                   Loading questions...
                 </p>
               )}
@@ -167,7 +167,7 @@ const QuestionEditorModal = ({ quiz, onClose }) => {
                     className="bg-slate-50 border border-slate-200 p-4 rounded-xl flex flex-col text-sm shadow-sm hover:shadow-md transition-shadow"
                   >
                     <div className="font-bold text-slate-800 mb-2">
-                      <span className="text-indigo-600 mr-1">Q{i + 1}.</span> {q.text}
+                      <span className="text-brand-600 mr-1">Q{i + 1}.</span> {q.text}
                     </div>
                     <ul className="text-slate-600 space-y-1.5 pl-2 list-none">
                       {q.options.map((opt, idx) => (
@@ -180,7 +180,7 @@ const QuestionEditorModal = ({ quiz, onClose }) => {
                     {quiz.markDistributionType === 'individual' && (
                       <div className="mt-3 pt-2 border-t border-slate-200 text-xs font-semibold text-slate-500 flex justify-between">
                         <span>
-                          Points: <span className="text-emerald-600">{q.marks}</span>
+                          Points: <span className="text-brand-600">{q.marks}</span>
                         </span>
                         {q.negativeMarks > 0 && (
                           <span>

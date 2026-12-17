@@ -10,7 +10,7 @@ const ChatWidget = () => {
       {!isOpen && (
         <button 
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 bg-indigo-600 text-white w-14 h-14 rounded-full shadow-2xl shadow-indigo-200 hover:scale-110 transition-all z-50 flex items-center justify-center group border-2 border-white"
+          className="fixed bottom-6 right-6 bg-brand-600 text-white w-14 h-14 rounded-full shadow-2xl shadow-brand-200 hover:scale-110 transition-all z-50 flex items-center justify-center group border-2 border-white"
           title="Ask Quiz Assistant for help!"
         >
           <MessageCircle size={28} className="drop-shadow-md" />

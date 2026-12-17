@@ -1,3 +1,4 @@
+import { sendErrorResponse } from '../../shared/errors/sendErrorResponse.js';
 import {
   listActiveCourses,
   createOrReactivateCourse,
@@ -9,7 +10,7 @@ export const getCourses = async (req, res) => {
     const courses = await listActiveCourses();
     res.json(courses);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    sendErrorResponse(res, error);
   }
 };
 
@@ -18,7 +19,7 @@ export const createCourse = async (req, res) => {
     const { course, statusCode } = await createOrReactivateCourse(req.body);
     res.status(statusCode).json(course);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    sendErrorResponse(res, error);
   }
 };
 
@@ -27,6 +28,6 @@ export const deactivateCourse = async (req, res) => {
     await deactivateCourseById(req.params.id);
     res.json({ message: 'Course deactivated successfully' });
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    sendErrorResponse(res, error);
   }
 };

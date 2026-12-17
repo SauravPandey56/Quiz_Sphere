@@ -25,3 +25,4 @@ frontend/.vite/
 
 # Keep package lockfiles tracked
 !package-lock.json
+database-backup/

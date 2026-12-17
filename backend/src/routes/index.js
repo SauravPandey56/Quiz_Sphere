@@ -6,11 +6,13 @@ import sessionRoutes from '../modules/exam-sessions/session.routes.js';
 import userRoutes from '../modules/users/user.routes.js';
 import settingRoutes from '../modules/settings/setting.routes.js';
 import feedbackRoutes from '../modules/feedback/feedback.routes.js';
+import adminAuthRoutes from '../modules/admin/adminAuth.routes.js';
 import notificationRoutes from '../modules/notifications/notification.routes.js';
 
 const router = express.Router();
 
 router.use('/auth', authRoutes);
+router.use('/admin/auth', adminAuthRoutes);
 router.use('/courses', courseRoutes);
 router.use('/quizzes', quizRoutes);
 router.use('/attempts', sessionRoutes);
