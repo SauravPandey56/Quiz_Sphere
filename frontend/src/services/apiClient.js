@@ -57,6 +57,18 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Fired when the server rejects a candidate/examiner Bearer login (expired,
+// signed with an old JWT_SECRET, user deactivated, password changed). AuthContext
+// signs the user out so they are not left on a page whose saves all fail.
+export const USER_SESSION_ENDED_EVENT = 'quizsphere:user-session-ended';
+
+const isRejectedBearerLogin = (error) => {
+  if (error?.response?.status !== 401) return false;
+  const sentBearer = String(error.config?.headers?.Authorization || '').startsWith('Bearer ');
+  const message = String(error.response?.data?.message || '');
+  return sentBearer && message.startsWith('Not authorized');
+};
+
 // Tells AuthContext when the server ended an admin session (expired, revoked,
 // legacy Bearer token, or CSRF mismatch).
 apiClient.interceptors.response.use(
@@ -65,6 +77,8 @@ apiClient.interceptors.response.use(
     const code = adminSessionEndCode(error);
     if (code && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent(ADMIN_SESSION_ENDED_EVENT, { detail: { code } }));
+    } else if (isRejectedBearerLogin(error) && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(USER_SESSION_ENDED_EVENT));
     }
     return Promise.reject(error);
   }

@@ -6,6 +6,7 @@ import {
   setAdminCsrfToken,
   setAuthToken,
   setStoredUserInfo,
+  USER_SESSION_ENDED_EVENT,
 } from '../../../services/apiClient';
 import { loginRequest, registerRequest } from '../../../services/authService';
 import {
@@ -39,6 +40,7 @@ export const AuthProvider = ({ children }) => {
   // Admin portal path, as reported by the server after an admin signs in.
   const [adminPortalPath, setAdminPortalPath] = useState(null);
   const [adminMigrationNotice, setAdminMigrationNotice] = useState(() => readFlag(ADMIN_MIGRATED_FLAG));
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
 
   const applyAdminSession = useCallback((data) => {
     setAdminCsrfToken(data.csrfToken);
@@ -108,8 +110,25 @@ export const AuthProvider = ({ children }) => {
     return () => window.removeEventListener(ADMIN_SESSION_ENDED_EVENT, onEnded);
   }, [clearAdminSession, markAdminMigrated]);
 
+  // The server rejected the stored candidate/examiner token: sign out and
+  // tell the login page why.
+  useEffect(() => {
+    const onEnded = () => {
+      setUser((prev) => {
+        if (!prev || prev.isAdminSession) return prev;
+        clearStoredUserInfo();
+        clearAuthToken();
+        setSessionExpiredNotice(true);
+        return null;
+      });
+    };
+    window.addEventListener(USER_SESSION_ENDED_EVENT, onEnded);
+    return () => window.removeEventListener(USER_SESSION_ENDED_EVENT, onEnded);
+  }, []);
+
   const login = async (email, password) => {
     const data = await loginRequest(email, password);
+    setSessionExpiredNotice(false);
     setUser(data);
     setStoredUserInfo(data);
     setAuthToken(data.token);
@@ -174,6 +193,7 @@ export const AuthProvider = ({ children }) => {
         adminLogin,
         adminPortalPath,
         adminMigrationNotice,
+        sessionExpiredNotice,
       }}
     >
       {children}

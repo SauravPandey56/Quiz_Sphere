@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 const Landing = () => {
-  const { user, login, adminMigrationNotice } = useContext(AuthContext);
+  const { user, login, adminMigrationNotice, sessionExpiredNotice } = useContext(AuthContext);
   const navigate = useNavigate();
   const [mounted, setMounted] = useState(false);
 
@@ -160,6 +160,12 @@ const Landing = () => {
                      <h2 className="text-2xl font-bold text-[var(--text)] tracking-tight font-heading">Sign in to workspace</h2>
                      <p className="text-sm text-[var(--muted)] mt-1 font-medium">Access your exams and dashboards.</p>
                    </div>
+
+                   {sessionExpiredNotice && (
+                     <div role="status" className="bg-champagne-300/20 border border-champagne-500/30 text-champagne-800 dark:text-champagne-200 px-4 py-3 rounded-xl mb-6 text-sm font-semibold">
+                       Your session has expired. Please sign in again; nothing was saved by the last request.
+                     </div>
+                   )}
 
                    {adminMigrationNotice && (
                      <div role="status" className="bg-brand-500/10 border border-brand-500/20 text-brand-600 px-4 py-3 rounded-xl mb-6 text-sm font-semibold">
