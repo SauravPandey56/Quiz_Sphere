@@ -19,22 +19,6 @@ A full-stack **MERN** modular monolith built for educational institutions and or
 
 </div>
 
-### Production-Ready Online Assessment & Proctored Examination Platform
-
-A full-stack **MERN** modular monolith built for educational institutions and organizations to author, approve, schedule, proctor, and evaluate online exams with cryptographic answer protection, role-based access control, and real-time analytics.
-
-[![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://expressjs.com/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose%209-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-F7E479?labelColor=1C1917)](./LICENSE)
-
-**[Live Demo](https://quizsphere-saurav.vercel.app)** · [Screenshots](#-visual-showcase) · [Architecture](#-system-architecture) · [DFD](#-data-flow-diagrams-dfd) · [Data Model](#-database-er-diagram--indexes) · [Setup](#-getting-started-step-by-step) · [API Reference](#-api-reference) · [Security](#-security-architecture)
-
-</div>
-
 ---
 
 ## Table of Contents
