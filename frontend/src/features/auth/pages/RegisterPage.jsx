@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { fetchCourses } from '../../../services/courseService';
@@ -8,7 +8,7 @@ import QuizSphereLogo from '../../../components/logo/QuizSphereLogo';
 import { ThemeToggle } from '../../../components/layout/AppShell';
 import PasswordRules, { isValidPassword } from '../../../components/common/PasswordRules';
 import { usePageTitle } from '../../../hooks/usePageTitle';
-import { SEMESTERS, academicOptions } from '../../../utils/academicOptions';
+import { SEMESTERS, academicOptions, getCourseFieldState, normalizeCourses } from '../../../utils/academicOptions';
 import { Alert, Button, ChoiceList, Field, PasswordInput, SelectInput, Steps, TextInput } from '../../../components/ui';
 
 const ROLES = [
@@ -28,6 +28,8 @@ const RegisterPage = () => {
   });
   const [confirmPassword, setConfirmPassword] = useState('');
   const [courses, setCourses] = useState([]);
+  const [coursesLoading, setCoursesLoading] = useState(true);
+  const [coursesError, setCoursesError] = useState('');
   const [settings, setSettings] = useState([]);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
@@ -38,21 +40,52 @@ const RegisterPage = () => {
   const { register, updateUser } = useContext(AuthContext);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const fetchCoursesAndSettings = async () => {
-      try {
-        const [coursesData, settingsData] = await Promise.all([fetchCourses(), fetchSettings()]);
-        setCourses(coursesData || []);
-        if (coursesData?.length > 0) {
-          setFormData((prev) => ({ ...prev, course: coursesData[0]._id }));
-        }
-        setSettings(settingsData || []);
-      } catch {
-        console.error('Data fetch failed');
+  const loadAcademicData = useCallback(async () => {
+    setCoursesLoading(true);
+    setCoursesError('');
+    const [coursesResult, settingsResult] = await Promise.allSettled([
+      fetchCourses(),
+      fetchSettings(),
+    ]);
+
+    if (coursesResult.status === 'fulfilled') {
+      if (!Array.isArray(coursesResult.value)) {
+        setCourses([]);
+        setCoursesError('Could not load courses because the server returned an unexpected response.');
+      } else {
+        const validCourses = normalizeCourses(coursesResult.value);
+        setCourses(validCourses);
+        setFormData((prev) => {
+          const stillValid = validCourses.some((c) => c._id === prev.course);
+          if (stillValid) return prev;
+          return { ...prev, course: validCourses[0]?._id || '' };
+        });
       }
-    };
-    fetchCoursesAndSettings();
+    } else {
+      console.error('Course fetch failed', coursesResult.reason);
+      setCourses([]);
+      setCoursesError('Could not load courses. Check your connection or backend service and try again.');
+    }
+
+    if (settingsResult.status === 'fulfilled' && Array.isArray(settingsResult.value)) {
+      setSettings(settingsResult.value);
+    } else if (settingsResult.status === 'rejected') {
+      console.error('Settings fetch failed', settingsResult.reason);
+    }
+
+    setCoursesLoading(false);
   }, []);
+
+  useEffect(() => {
+    loadAcademicData();
+  }, [loadAcademicData]);
+
+  const courseFieldState = getCourseFieldState({
+    loading: coursesLoading,
+    error: coursesError,
+    courses,
+    selectedCourse: formData.course,
+  });
 
   // Examiners have no academic step.
   const steps = formData.role === 'examiner' ? ['account', 'contact'] : ['account', 'academic', 'contact'];
@@ -78,7 +111,9 @@ const RegisterPage = () => {
       if (formData.password !== confirmPassword) next.confirmPassword = 'The passwords do not match.';
     }
     if (step === 'academic') {
-      if (!formData.course) next.course = 'Choose your course.';
+      if (coursesLoading) next.course = 'Courses are still loading. Please wait a moment.';
+      else if (coursesError) next.course = 'Courses could not be loaded. Retry loading courses before continuing.';
+      else if (!courses.some((c) => c._id === formData.course)) next.course = 'Choose your course.';
       if (!formData.universityCampus) next.universityCampus = 'Choose your campus.';
       if (!formData.branch) next.branch = 'Choose your branch.';
       if (!formData.section) next.section = 'Choose your section.';
@@ -174,10 +209,21 @@ const RegisterPage = () => {
             {step === 'academic' && (
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field label="Course" required error={errors.course} className="sm:col-span-2">
-                  <SelectInput {...bind('course')}>
-                    <option value="" disabled>Choose your course</option>
+                  <SelectInput {...bind('course')} disabled={courseFieldState.disabled}>
+                    <option value="" disabled>{courseFieldState.placeholder}</option>
                     {courses.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
                   </SelectInput>
+                  {courseFieldState.message && (
+                    <Alert
+                      tone={coursesError ? 'danger' : 'warning'}
+                      className="mt-2"
+                      action={courseFieldState.canRetry ? (
+                        <Button size="sm" type="button" onClick={loadAcademicData}>Retry</Button>
+                      ) : undefined}
+                    >
+                      {courseFieldState.message}
+                    </Alert>
+                  )}
                 </Field>
                 <Field label="Campus" required error={errors.universityCampus} className="sm:col-span-2">
                   <SelectInput {...bind('universityCampus')}>
