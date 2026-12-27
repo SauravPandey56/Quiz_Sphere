@@ -4,16 +4,11 @@ import { AuthContext } from '../../auth/context/AuthContext';
 import { checkAdminPortalPath } from '../services/adminAuthService';
 import { isPortalLoginPath, shouldCheckAdminPortal } from '../utils/adminSession';
 import AdminLoginPage from './AdminLoginPage';
+import { PageLoader } from '../../../components/ui';
 
 // Loaded only when the admin portal is actually shown, so the admin dashboard
 // is not part of the bundle candidates and examiners download.
 const AdminDashboardPage = lazy(() => import('./AdminDashboardPage'));
-
-const Loading = () => (
-  <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]">
-    <div className="animate-pulse text-brand-500 font-semibold text-xl">Loading...</div>
-  </div>
-);
 
 /**
  * Renders the admin portal for the path configured on the server
@@ -52,7 +47,7 @@ const AdminPortalGate = () => {
     return () => { cancelled = true; };
   }, [pathname, user, isAdmin]);
 
-  if (state === 'checking') return <Loading />;
+  if (state === 'checking') return <PageLoader />;
   if (state === 'not-portal') return null;
 
   if (state === 'login' || !isAdmin) {
@@ -64,11 +59,9 @@ const AdminPortalGate = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] font-sans text-[var(--text)] flex overflow-hidden relative">
-      <Suspense fallback={<Loading />}>
-        <AdminDashboardPage />
-      </Suspense>
-    </div>
+    <Suspense fallback={<PageLoader />}>
+      <AdminDashboardPage />
+    </Suspense>
   );
 };
 

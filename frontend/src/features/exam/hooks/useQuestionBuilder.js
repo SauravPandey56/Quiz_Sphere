@@ -20,7 +20,8 @@ import {
 } from '../utils/questionValidation';
 import { UNSAVED_CHANGES_MESSAGE } from '../utils/unsavedChangesGuard';
 
-export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
+// `confirmDiscard(message)` resolves true when unsaved edits may be dropped.
+export const useQuestionBuilder = ({ quiz, onClose, confirmDiscard }) => {
   const [questions, setQuestions] = useState([]);
   const [selectedQuestionId, setSelectedQuestionId] = useState(null); // null => creating new question
   const [formData, setFormData] = useState(createInitialQuestionForm);
@@ -114,25 +115,25 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
     setSaveStatus('idle');
   }, []);
 
-  const confirmDiscardIfDirty = useCallback(() => {
-    if (!isDirty) return true;
-    return window.confirm(UNSAVED_CHANGES_MESSAGE);
-  }, [isDirty]);
+  const confirmDiscardIfDirty = useCallback(
+    async () => !isDirty || confirmDiscard(UNSAVED_CHANGES_MESSAGE),
+    [isDirty, confirmDiscard]
+  );
 
   const handleSelectQuestion = useCallback(
-    (question) => {
+    async (question) => {
       if (isSaving || isDeleting || isDuplicating) return;
       if (question?._id === selectedQuestionId) return;
-      if (!confirmDiscardIfDirty()) return;
+      if (!(await confirmDiscardIfDirty())) return;
       loadQuestionIntoEditor(question);
     },
     [isSaving, isDeleting, isDuplicating, selectedQuestionId, confirmDiscardIfDirty, loadQuestionIntoEditor]
   );
 
-  const handleStartNewQuestion = useCallback(() => {
+  const handleStartNewQuestion = useCallback(async () => {
     if (isSaving || isDeleting || isDuplicating) return;
     if (selectedQuestionId === null && !isDirty) return;
-    if (!confirmDiscardIfDirty()) return;
+    if (!(await confirmDiscardIfDirty())) return;
     resetToNewQuestion();
   }, [isSaving, isDeleting, isDuplicating, selectedQuestionId, isDirty, confirmDiscardIfDirty, resetToNewQuestion]);
 
@@ -332,7 +333,7 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
     if (isSaving || isDeleting || isDuplicating || isReordering || isImporting) return;
     if (mutationInFlightRef.current) return;
     // The copy opens in the editor, which would replace any unsaved edits.
-    if (!confirmDiscardIfDirty()) return;
+    if (!(await confirmDiscardIfDirty())) return;
 
     mutationInFlightRef.current = true;
     setIsDuplicating(true);
@@ -443,9 +444,9 @@ export const useQuestionBuilder = ({ quiz, onClose } = {}) => {
     }
   };
 
-  const handleRequestClose = () => {
+  const handleRequestClose = async () => {
     if (isSaving || isDeleting) return;
-    if (!confirmDiscardIfDirty()) return;
+    if (!(await confirmDiscardIfDirty())) return;
     if (onClose) onClose();
   };
 

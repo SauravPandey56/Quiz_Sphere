@@ -1,13 +1,15 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { X, Send, Trash2, HelpCircle } from 'lucide-react';
+import { Send, Trash2, X } from 'lucide-react';
 import MessageBubble from './MessageBubble';
+import { LogoMark } from '../../../components/logo/QuizSphereLogo';
+import { Button, IconButton, fieldClass } from '../../../components/ui';
 import { getBotResponse } from '../services/chatbotLogic';
 
 const ChatWindow = ({ onClose }) => {
   const [messages, setMessages] = useState(() => {
     const saved = localStorage.getItem('quizsphere_chat');
     if (saved) return JSON.parse(saved);
-    return [{ text: "Hello 👋 Welcome to the Quiz Assistant. How can I help you today?", sender: 'bot', timestamp: Date.now() }];
+    return [{ text: "Hello, and welcome to the Quiz Assistant. How can I help you today?", sender: 'bot', timestamp: Date.now() }];
   });
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -55,81 +57,38 @@ const ChatWindow = ({ onClose }) => {
   const quickSuggestions = ["Start Quiz", "Login Help", "View Results", "Contact Admin"];
 
   return (
-    <div className="fixed bottom-6 right-6 w-[350px] bg-white rounded-[24px] shadow-2xl border border-slate-200 z-50 flex flex-col overflow-hidden animate-fade-in" style={{ height: '550px' }}>
-      {/* Header */}
-      <div className="bg-brand-600 text-white p-4 flex justify-between items-center shadow-md z-10 relative">
-        <div className="flex items-center space-x-3">
-          <div className="relative">
-            <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm border border-white/30 text-xl">
-              🤖
-            </div>
-            <div className="absolute bottom-0 right-0 w-3 h-3 bg-brand-400 border-2 border-brand-600 rounded-full"></div>
-          </div>
-          <div>
-            <h3 className="font-bold text-sm tracking-wide">Quiz Assistant</h3>
-            <p className="text-[11px] text-brand-100 font-medium">Online • Responds instantly</p>
-          </div>
+    <section aria-label="Quiz Assistant" className="animate-dialog fixed inset-x-3 bottom-3 z-50 flex h-[min(560px,85dvh)] flex-col overflow-hidden rounded-dialog border border-line bg-surface shadow-overlay sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[370px]">
+      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <LogoMark size={26} className="text-primary dark:text-white" />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-card">Quiz Assistant</h2>
+          <p className="text-caption text-muted">Automated answers</p>
         </div>
-        <div className="flex space-x-1">
-          <button onClick={clearChat} className="p-2 hover:bg-brand-500 rounded-xl transition-colors text-brand-100 hover:text-white" title="Clear Chat">
-             <Trash2 size={16}/>
-          </button>
-          <button onClick={onClose} className="p-2 hover:bg-brand-500 rounded-xl transition-colors text-brand-100 hover:text-white">
-             <X size={20}/>
-          </button>
-        </div>
-      </div>
+        <IconButton size="sm" icon={Trash2} label="Clear chat" onClick={clearChat} />
+        <IconButton size="sm" icon={X} label="Close chat" onClick={onClose} />
+      </header>
 
-      {/* Messages */}
-      <div className="flex-1 p-4 overflow-y-auto bg-[#F7F8F7] relative scroll-smooth flex flex-col">
+      <div className="flex-1 overflow-y-auto scroll-thin p-4" aria-live="polite">
         {messages.map((m, i) => <MessageBubble key={i} message={m} />)}
-
         {isTyping && (
-           <div className="flex justify-start mb-3 animate-fade-in">
-             <div className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center mr-2 shrink-0 shadow-sm border border-brand-50">🤖</div>
-             <div className="px-4 py-3 bg-white border border-slate-100 shadow-sm rounded-2xl rounded-bl-sm flex items-center space-x-1.5 h-10 w-16">
-               <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></div>
-               <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{animationDelay: "0.2s"}}></div>
-               <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{animationDelay: "0.4s"}}></div>
-             </div>
-           </div>
+          <div className="mb-3 flex w-fit items-center gap-1.5 rounded-card rounded-bl-md bg-surface-3 px-4 py-4" role="status" aria-label="Assistant is typing">
+            {[0, 0.15, 0.3].map((delay) => <span key={delay} className="size-1.5 animate-bounce rounded-full bg-faint" style={{ animationDelay: `${delay}s` }} />)}
+          </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Quick Suggestions */}
       {!isTyping && (
-        <div className="px-3 pb-2 pt-2 bg-[#F7F8F7] flex space-x-2 overflow-x-auto hide-scrollbar whitespace-nowrap border-t border-slate-100">
-          {quickSuggestions.map((s, i) => (
-            <button
-              key={i}
-              onClick={() => handleSend(s)}
-              className="text-xs font-semibold px-3 py-1.5 bg-white border border-brand-100 text-brand-600 rounded-full hover:bg-brand-50 transition-colors shadow-sm shrink-0"
-            >
-              {s}
-            </button>
-          ))}
+        <div className="flex flex-wrap gap-2 px-4 pb-3">
+          {quickSuggestions.map((s) => <Button key={s} size="sm" onClick={() => handleSend(s)}>{s}</Button>)}
         </div>
       )}
 
-      {/* Input */}
-      <form onSubmit={(e) => { e.preventDefault(); handleSend(input); }} className="p-3 bg-white border-t border-slate-100 flex items-center shadow-[0_-5px_20px_rgba(0,0,0,0.02)]">
-         <input
-           type="text"
-           value={input}
-           onChange={e => setInput(e.target.value)}
-           placeholder="Ask me anything..."
-           className="flex-1 px-4 py-3.5 text-sm bg-slate-50 border border-slate-200 object-cover rounded-xl outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition-all font-medium"
-         />
-         <button
-           type="submit"
-           disabled={!input.trim()}
-           className="ml-2 w-12 h-12 bg-brand-600 text-white rounded-xl flex items-center justify-center hover:bg-brand-700 transition-all shadow-md active:scale-95 disabled:opacity-50 disabled:active:scale-100"
-         >
-           <Send size={18} className={input.trim() ? "translate-x-0.5" : ""} />
-         </button>
+      <form onSubmit={(e) => { e.preventDefault(); handleSend(input); }} className="flex gap-2 border-t border-line p-3">
+        <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask a question" aria-label="Your question" className={fieldClass} />
+        <Button type="submit" variant="primary" icon={Send} disabled={!input.trim()}><span className="sr-only">Send</span></Button>
       </form>
-    </div>
+    </section>
   );
 };
 

@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { GraduationCap, History } from 'lucide-react';
 import { correctAcademicDetails, fetchAcademicDetailHistory } from '../services/adminService';
-import { AdminDialog } from './ui/AdminDialog';
-import { Button, Field, SelectInput, Skeleton, TextArea, TextInput } from './ui/AdminUI';
+import { Button, Dialog, Field, SelectInput, Skeleton, TextArea, TextInput } from '../../../components/ui';
 import { formatDateTime } from '../utils/adminMetrics';
 
 const FIELDS = [
@@ -12,11 +10,11 @@ const FIELDS = [
 ];
 
 const FIELD_LABELS = { universityCampus: 'Campus', branch: 'Branch', semester: 'Semester', section: 'Section' };
-const show = (value) => (value === null || value === undefined || value === '' ? '—' : String(value));
+const show = (value) => (value === null || value === undefined || value === '' ? '–' : String(value));
 
 // E-07: admin-only correction of a candidate's campus/branch/semester/section.
 // Every change needs a reason and is recorded in the audit history shown below.
-// The dialog is portaled (AdminDialog) so it sits above the sidebar.
+// The dialog is portaled (Dialog) so it sits above the page.
 const AcademicDetailsDialog = ({ user, onClose, onSaved }) => {
   const [form, setForm] = useState({
     universityCampus: user.universityCampus || '',
@@ -69,67 +67,65 @@ const AcademicDetailsDialog = ({ user, onClose, onSaved }) => {
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
   return (
-    <AdminDialog
+    <Dialog
       open
       onClose={onClose}
       busy={saving}
-      icon={GraduationCap}
       title="Academic details"
-      description={`${user.name} · ${user.email}`}
+      description={`${user.name}, ${user.email}`}
       size="lg"
       footer={(
         <>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button variant="primary" type="submit" form="adm-academic-form" loading={saving}>Save changes</Button>
+          <Button variant="primary" type="submit" form="academic-form" loading={saving}>Save changes</Button>
         </>
       )}
     >
-      <p className="text-xs text-[var(--adm-muted)] mb-4">
+      <p className="text-sm text-muted mb-5">
         These fields decide which exams the candidate can take. Candidates cannot change them themselves; every change here is recorded with your name and reason.
       </p>
 
-      <form id="adm-academic-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form id="academic-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {FIELDS.map(({ key, label }) => (
-            <Field key={key} label={label} htmlFor={`adm-ac-${key}`}>
-              <TextInput id={`adm-ac-${key}`} maxLength={100} value={form[key]} onChange={set(key)} data-autofocus={key === 'universityCampus' ? true : undefined} />
+            <Field key={key} label={label}>
+              <TextInput maxLength={100} value={form[key]} onChange={set(key)} data-autofocus={key === 'universityCampus' ? true : undefined} />
             </Field>
           ))}
-          <Field label="Semester" htmlFor="adm-ac-semester">
-            <SelectInput id="adm-ac-semester" value={form.semester} onChange={set('semester')}>
+          <Field label="Semester">
+            <SelectInput value={form.semester} onChange={set('semester')}>
               <option value="">Not set</option>
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={String(n)}>{n}</option>)}
             </SelectInput>
           </Field>
         </div>
-        <Field label="Reason for the change" htmlFor="adm-ac-reason" required hint="3–500 characters. Stored in the audit history.">
-          <TextArea id="adm-ac-reason" required minLength={3} maxLength={500} rows={2} value={form.reason} onChange={set('reason')} placeholder="e.g. Transferred to section B (registrar ref. 1234)" />
+        <Field label="Reason for the change" required hint="3–500 characters. Stored in the audit history.">
+          <TextArea required minLength={3} maxLength={500} rows={2} value={form.reason} onChange={set('reason')} placeholder="e.g. Transferred to section B (registrar ref. 1234)" />
         </Field>
-        {error && <p role="alert" className="text-sm text-[var(--adm-danger)] font-medium">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger ">{error}</p>}
       </form>
 
-      <section className="mt-6 pt-5 border-t border-[var(--adm-border)]" aria-labelledby="adm-ac-history">
-        <h3 id="adm-ac-history" className="text-[11px] font-semibold uppercase tracking-wider text-[var(--adm-muted)] mb-3 flex items-center gap-1.5">
-          <History size={13} aria-hidden="true" /> Change history
+      <section className="mt-6 pt-5 border-t border-line" aria-labelledby="ac-history">
+        <h3 id="ac-history" className="mb-2 text-label">
+          Change history
         </h3>
         {history === null && <div className="space-y-2" aria-busy="true" aria-label="Loading history"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>}
-        {history && history.length === 0 && <p className="text-xs text-[var(--adm-faint)]">No corrections recorded.</p>}
+        {history && history.length === 0 && <p className="text-caption text-muted">No corrections recorded</p>}
         {history && history.length > 0 && (
-          <ol className="relative space-y-3 max-h-56 overflow-y-auto adm-scroll pl-5 before:absolute before:left-[5px] before:top-1 before:bottom-1 before:w-px before:bg-[var(--adm-border)]">
+          <ol className="max-h-56 divide-y divide-line overflow-y-auto scroll-thin">
             {history.map((entry) => (
-              <li key={entry._id} className="relative text-xs">
-                <span className="absolute -left-5 top-1 w-[11px] h-[11px] rounded-full bg-[var(--adm-primary)] ring-2 ring-[var(--adm-surface)]" aria-hidden="true" />
-                <p className="text-[var(--adm-muted)]">{formatDateTime(entry.createdAt)} · {entry.actor?.name || 'System'}</p>
-                <p className="text-[var(--adm-text)] mt-0.5">
+              <li key={entry._id} className="py-3 text-caption">
+                <p className="text-muted">{formatDateTime(entry.createdAt)}, {entry.actor?.name || 'System'}</p>
+                <p className="text-ink mt-0.5">
                   {entry.changes.map((c) => `${FIELD_LABELS[c.field] || c.field}: ${show(c.from)} → ${show(c.to)}`).join('; ')}
                 </p>
-                {entry.reason && <p className="text-[var(--adm-text-2)] italic mt-0.5">“{entry.reason}”</p>}
+                {entry.reason && <p className="text-ink-2 mt-0.5">“{entry.reason}”</p>}
               </li>
             ))}
           </ol>
         )}
       </section>
-    </AdminDialog>
+    </Dialog>
   );
 };
 

@@ -10,6 +10,8 @@ import {
 import { getStoredUserInfo } from '../../../services/apiClient';
 import { computeRemainingSeconds } from '../utils/attemptTimer';
 
+const MAX_WARNINGS = 3;
+
 export const useExamAttempt = (attemptId) => {
   const navigate = useNavigate();
 
@@ -24,6 +26,13 @@ export const useExamAttempt = (attemptId) => {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [isStarted, setIsStarted] = useState(false);
   const [warnings, setWarnings] = useState(0);
+  const [saveState, setSaveState] = useState('saved'); // saved | saving | failed
+  const [submitState, setSubmitState] = useState('idle'); // idle | submitting | failed
+  // In-app notices. Native alert() blurs the window and leaves full screen,
+  // which the proctoring rules below would count as a violation.
+  const [showViolation, setShowViolation] = useState(false);
+  const [announcement, setAnnouncement] = useState(null);
+  const [startError, setStartError] = useState('');
 
   const responsesRef = useRef({});
   const savedResponsesRef = useRef({});
@@ -34,13 +43,25 @@ export const useExamAttempt = (attemptId) => {
   const isSubmittingRef = useRef(false);
   const handlingViolationRef = useRef(false);
   const quizRef = useRef(null);
+  const warningsRef = useRef(0);
+  const endsAtRef = useRef(0);
+  const submitRef = useRef(null);
 
   useEffect(() => {
     if (quiz) quizRef.current = quiz;
   }, [quiz]);
 
+  // The server deadline as a time on this device. Counting down to a fixed
+  // moment keeps the clock right when timers are throttled or the page sleeps.
+  const syncClock = (attempt, duration) => {
+    const remaining = computeRemainingSeconds(attempt, duration);
+    endsAtRef.current = Date.now() + remaining * 1000;
+    setTimeLeft(remaining);
+  };
+
   useEffect(() => {
     const fetchAttemptData = async () => {
+      let paused = false;
       try {
         const currentAttempt = await fetchAttemptById(attemptId);
 
@@ -50,23 +71,16 @@ export const useExamAttempt = (attemptId) => {
           currentAttempt.sessionStatus === 'submitted' ||
           currentAttempt.sessionStatus === 'auto_submitted'
         ) {
-          // E-09: an attempt the server auto-submitted (time ran out, scored from
-          // the answers saved in time) opens on its result; a manually submitted
-          // one keeps the existing redirect home.
-          if (currentAttempt.sessionStatus === 'auto_submitted') {
-            navigate(`/attempt/${attemptId}/result`, {
-              replace: true,
-              state: { result: currentAttempt, quiz: currentAttempt.quiz },
-            });
-          } else {
-            navigate('/');
-          }
+          // Finished attempts (E-09: including those the server submitted when
+          // time ran out) open on their result.
+          navigate(`/attempt/${attemptId}/result`, { replace: true, state: { result: currentAttempt, quiz: currentAttempt.quiz } });
           return;
         }
 
         const currentQuiz = currentAttempt.quiz;
         if (!currentQuiz) throw new Error('Quiz details missing from attempt');
         setQuiz(currentQuiz);
+        paused = Boolean(currentQuiz.isPaused);
 
         const targetQuizId = currentAttempt.quizId || currentQuiz.quizId || currentQuiz._id;
         const qData = await fetchQuizQuestions(targetQuizId);
@@ -90,10 +104,12 @@ export const useExamAttempt = (attemptId) => {
         }
 
         // Server deadline vs. server time, so a wrong device clock cannot shift it.
-        setTimeLeft(computeRemainingSeconds(currentAttempt, currentQuiz.duration));
+        syncClock(currentAttempt, currentQuiz.duration);
         setLoading(false);
       } catch {
-        setError('Failed to load quiz attempt.');
+        setError(paused
+          ? 'An administrator has paused this quiz. Try again once it has been resumed; your saved answers are kept.'
+          : 'This quiz could not be loaded. Check your connection and try again.');
         setLoading(false);
       }
     };
@@ -110,6 +126,7 @@ export const useExamAttempt = (attemptId) => {
 
   const saveResponsesToServer = async (payloadToSave, seq) => {
     if (isSubmittingRef.current) return;
+    setSaveState('saving');
     try {
       const formattedResponses = Object.keys(payloadToSave).map((qId) => ({
         questionId: qId,
@@ -121,9 +138,11 @@ export const useExamAttempt = (attemptId) => {
       if (seq >= saveSeqRef.current) {
         savedResponsesRef.current = { ...payloadToSave };
         retryCountRef.current = 0;
+        setSaveState('saved');
       }
     } catch (err) {
       if (isSubmittingRef.current) return;
+      setSaveState('failed');
 
       const statusCode = err.response?.status;
       if (statusCode === 400 || statusCode === 403 || statusCode === 404 || statusCode === 409) {
@@ -212,16 +231,21 @@ export const useExamAttempt = (attemptId) => {
     }
   };
 
-  const handleSubmit = async (autoSubmit = false) => {
-    if (
-      !autoSubmit &&
-      !window.confirm('Are you absolutely sure you want to submit your quiz payload for grading?')
-    ) {
-      return;
+  const goToResult = (result, reason) => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch((err) => console.log(err));
     }
+    navigate(`/attempt/${attemptId}/result`, { replace: true, state: result ? { result, quiz, questions, reason } : { questions, reason } });
+  };
+
+  /** Submits for grading. `reason` ('time' | 'violations') is set when the exam ends by itself. */
+  const handleSubmit = async (reason) => {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    setSubmitState('submitting');
+    setShowViolation(false);
 
     try {
-      isSubmittingRef.current = true;
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
         saveTimeoutRef.current = null;
@@ -238,17 +262,22 @@ export const useExamAttempt = (attemptId) => {
       }));
 
       const data = await submitAttempt(attemptId, formattedResponses);
-
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch((err) => console.log(err));
+      goToResult(data, reason);
+    } catch (err) {
+      // 400: the server already closed this attempt, so show what it recorded.
+      if (err.response?.status === 400) {
+        goToResult(null, reason);
+        return;
       }
-
-      navigate(`/attempt/${attemptId}/result`, { state: { result: data, quiz } });
-    } catch {
       isSubmittingRef.current = false;
-      alert('Network Error submitting quiz validation payload.');
+      setSubmitState('failed');
     }
   };
+
+  // Timers and listeners outlive a render; they always submit the latest answers.
+  useEffect(() => {
+    submitRef.current = handleSubmit;
+  });
 
   useEffect(() => {
     if (!isStarted || loading || !quiz) return;
@@ -258,24 +287,34 @@ export const useExamAttempt = (attemptId) => {
         const data = await fetchQuizStatus(quiz.deploymentId || quiz._id);
 
         if (data.status === 'COMPLETED' || data.status === 'ARCHIVED') {
-          alert('ADMIN COMMAND: EXAM HAS BEEN FORCEFULLY TERMINATED.');
-          handleSubmit(true);
+          submitRef.current('ended');
+          return;
         }
 
         if (data.broadcastMessage && data.broadcastMessage !== quizRef.current?.broadcastMessage) {
-          alert(`ADMIN BROADCAST MESSAGE:\n${data.broadcastMessage}`);
+          setAnnouncement({ title: 'Message from the administrator', text: data.broadcastMessage });
         }
 
         if (data.duration > (quizRef.current?.duration || quiz.duration)) {
           const addedMins = data.duration - (quizRef.current?.duration || quiz.duration);
-          setTimeLeft((prev) => prev + addedMins * 60);
-          alert(`ADMIN NOTIFICATION: Your exam time has been extended by ${addedMins} minutes.`);
+          syncClock(await fetchAttemptById(attemptId), data.duration);
+          setAnnouncement({ title: 'You have more time', text: `The administrator added ${addedMins} ${addedMins === 1 ? 'minute' : 'minutes'} to this quiz.` });
         }
 
         quizRef.current = data;
         setQuiz(data);
       } catch (e) {
         console.warn('Polling check failed', e);
+        // 403: the quiz was paused or ended. The attempt itself says which.
+        if (e.response?.status !== 403 || isSubmittingRef.current) return;
+        const attempt = await fetchAttemptById(attemptId).catch(() => null);
+        if (!attempt) return;
+        if (attempt.status === 'completed') {
+          isSubmittingRef.current = true;
+          goToResult(attempt, 'ended');
+        } else if (attempt.quiz?.isPaused) {
+          setQuiz((prev) => ({ ...prev, isPaused: true }));
+        }
       }
     }, 30000);
 
@@ -284,61 +323,35 @@ export const useExamAttempt = (attemptId) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStarted, loading, quiz?.deploymentId, quiz?._id]);
 
-  // E-09: an attempt that loads with no time left is submitted at once (no
-  // confirmation). The countdown below only fires while counting down, so it
-  // would otherwise sit at 00:00. The server decides what is scored.
-  const loadedExpired = !loading && Boolean(quiz) && timeLeft <= 0;
+  // The clock runs from the moment the attempt is loaded, as it does on the server.
+  const running = !loading && Boolean(quiz) && !error;
   useEffect(() => {
-    if (loadedExpired && !isSubmittingRef.current) handleSubmit(true);
-    // handleSubmit is recreated each render; firing once on the transition is intended.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadedExpired]);
-
-  useEffect(() => {
-    if (!isStarted || loading || timeLeft <= 0) return;
-
+    if (!running) return undefined;
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleSubmit(true);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeLeft(Math.max(0, Math.ceil((endsAtRef.current - Date.now()) / 1000)));
     }, 1000);
+    return () => clearInterval(timer);
+  }, [running]);
 
+  // E-09: out of time, whether counting down or already on load, submits at
+  // once without confirmation. The server decides what is scored.
+  const expired = running && timeLeft <= 0;
+  useEffect(() => {
+    if (expired) submitRef.current('time');
+  }, [expired]);
+
+  useEffect(() => {
+    if (!isStarted || !running || expired) return;
+
+    // Leaving the test environment: two warnings, then the attempt is submitted.
+    // Further events are ignored until the candidate acknowledges the warning.
     const handleViolation = () => {
-      if (handlingViolationRef.current) return;
+      if (handlingViolationRef.current || isSubmittingRef.current) return;
       handlingViolationRef.current = true;
-
-      setWarnings((prev) => {
-        const newWarnings = prev + 1;
-
-        if (newWarnings === 1) {
-          setTimeout(() => {
-            alert(
-              'WARNING (1/3): You must not switch tabs, minimize the window, or open other apps. The next violation will be your final warning.'
-            );
-            handlingViolationRef.current = false;
-          }, 100);
-        } else if (newWarnings === 2) {
-          setTimeout(() => {
-            alert(
-              'WARNING (2/3): This is your final warning! Do not leave the test environment. One more violation will automatically submit your quiz.'
-            );
-            handlingViolationRef.current = false;
-          }, 100);
-        } else {
-          setTimeout(() => {
-            alert(
-              'VIOLATION (3/3): You have repeatedly left the test environment. Your test is now automatically submitted.'
-            );
-            handleSubmit(true);
-          }, 100);
-        }
-        return newWarnings;
-      });
+      warningsRef.current += 1;
+      setWarnings(warningsRef.current);
+      if (warningsRef.current >= MAX_WARNINGS) submitRef.current('violations');
+      else setShowViolation(true);
     };
 
     const handleVisibilityChange = () => {
@@ -394,7 +407,6 @@ export const useExamAttempt = (attemptId) => {
     window.addEventListener('pagehide', handlePageHide);
 
     return () => {
-      clearInterval(timer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('blur', handleBlur);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
@@ -406,8 +418,9 @@ export const useExamAttempt = (attemptId) => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       window.removeEventListener('pagehide', handlePageHide);
     };
-    // eslint-disable-next-line
-  }, [isStarted, loading, timeLeft]);
+    // Handlers read refs, so the listeners stay attached for the whole attempt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStarted, running, expired]);
 
   const handleOptionSelect = (questionId, optionId) => {
     const updated = { ...responsesRef.current, [questionId]: optionId };
@@ -438,17 +451,31 @@ export const useExamAttempt = (attemptId) => {
     }));
   };
 
+  const enterFullscreen = async () => {
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    }
+  };
+
   const startTest = async () => {
+    setStartError('');
     try {
-      if (document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      }
+      await enterFullscreen();
       setIsStarted(true);
     } catch {
-      alert(
-        'Please allow fullscreen to start the test safely. Your browser might require you to interact directly to enable it.'
-      );
+      setStartError('Your browser did not allow full screen. Allow it for this site, then press the button again.');
     }
+  };
+
+  /** Closes a warning and puts the candidate back in full screen. */
+  const acknowledgeViolation = async () => {
+    try {
+      await enterFullscreen();
+    } catch {
+      // Refused by the browser: carry on, as leaving again still counts.
+    }
+    setShowViolation(false);
+    handlingViolationRef.current = false;
   };
 
   return {
@@ -462,6 +489,14 @@ export const useExamAttempt = (attemptId) => {
     currentQuestionIndex,
     isStarted,
     warnings,
+    maxWarnings: MAX_WARNINGS,
+    showViolation,
+    acknowledgeViolation,
+    announcement,
+    dismissAnnouncement: () => setAnnouncement(null),
+    saveState,
+    submitState,
+    startError,
     handleOptionSelect,
     handlePrevQuestion,
     handleNextQuestion,

@@ -1,165 +1,127 @@
-import React, { useState, useContext, useRef, useEffect } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import { AuthContext } from '../../auth/context/AuthContext';
+import { ThemeContext } from '../../../context/ThemeContext';
 import { updateProfileRequest } from '../../../services/profileService';
-import { Save, UploadCloud, User as UserIcon } from 'lucide-react';
+import { Alert, Avatar, Button, Field, Panel, PasswordInput, Section, Segmented, TextArea, TextInput } from '../../../components/ui';
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
 
+const toForm = (data) => ({
+  name: data?.name || '',
+  password: '',
+  profileImage: data?.profileImage || '',
+  contactNumber: data?.contactNumber || '',
+  dob: data?.dob ? new Date(data.dob).toISOString().split('T')[0] : '',
+  address: data?.address || '',
+  fatherName: data?.fatherName || '',
+});
+
 const ProfileEditor = () => {
   const { user, updateUser } = useContext(AuthContext);
+  const { theme, toggleTheme } = useContext(ThemeContext);
   const fileInputRef = useRef(null);
-  
-  const [formData, setFormData] = useState({ 
-    name: user?.name || '', 
-    password: '',
-    profileImage: user?.profileImage || '',
-    contactNumber: user?.contactNumber || '',
-    dob: user?.dob ? new Date(user.dob).toISOString().split('T')[0] : '',
-    address: user?.address || '',
-    fatherName: user?.fatherName || ''
-  });
-  const [message, setMessage] = useState('');
+  const [formData, setFormData] = useState(() => toForm(user));
+  const [message, setMessage] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [imageLoadError, setImageLoadError] = useState(false);
 
-  useEffect(() => {
-    setImageLoadError(false);
-  }, [formData.profileImage]);
+  const bind = (name) => ({ name, value: formData[name], onChange: (e) => setFormData((prev) => ({ ...prev, [name]: e.target.value })) });
+  const showError = (text) => setMessage({ tone: 'danger', text });
 
   const handleImageUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
+    e.target.value = '';
     if (!ALLOWED_MIME_TYPES.includes(file.type.toLowerCase())) {
-      setMessage({ type: 'error', text: 'Unsupported image format. Please upload JPG, JPEG, PNG, or WEBP.' });
-      e.target.value = '';
+      showError('That file type is not supported. Choose a JPG, PNG or WEBP photo.');
       return;
     }
-
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      setMessage({ type: 'error', text: 'Image file size must be less than 2MB' });
-      e.target.value = '';
+      showError('That photo is larger than 2 MB. Choose a smaller one.');
       return;
     }
-
     const reader = new FileReader();
     reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        setMessage('');
-        setImageLoadError(false);
-        setFormData((prev) => ({ ...prev, profileImage: reader.result }));
-      }
+      if (typeof reader.result !== 'string') return;
+      setMessage({ tone: 'accent', text: 'Photo ready. Save your profile to keep it.' });
+      setFormData((prev) => ({ ...prev, profileImage: reader.result }));
     };
-    reader.onerror = () => {
-      setMessage({ type: 'error', text: 'Failed to read selected image file.' });
-    };
+    reader.onerror = () => showError('That photo could not be read. Try another file.');
     reader.readAsDataURL(file);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
-    setMessage('');
+    setMessage(null);
     try {
       const payload = { ...formData };
       if (!payload.password) delete payload.password;
-      
       const data = await updateProfileRequest(payload);
       updateUser(data);
-      setFormData({
-        name: data.name || '',
-        password: '',
-        profileImage: data.profileImage || '',
-        contactNumber: data.contactNumber || '',
-        dob: data.dob ? new Date(data.dob).toISOString().split('T')[0] : '',
-        address: data.address || '',
-        fatherName: data.fatherName || ''
-      });
-      setMessage({ type: 'success', text: 'Profile & Credentials updated successfully!' });
+      setFormData(toForm(data));
+      setMessage({ tone: 'success', text: 'Your profile is saved.' });
     } catch (err) {
-      setMessage({ type: 'error', text: err.response?.data?.message || 'Error updating profile' });
+      showError(err.response?.data?.message || 'Your profile was not saved. Check your connection and try again.');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 max-w-4xl mx-auto shadow-[var(--shadow)] transition-colors duration-300">
-      <h2 className="text-2xl font-bold mb-6 text-[var(--text)] border-b border-[var(--border)] pb-3 font-heading">Complete Your Profile</h2>
-      {message && (
-        <div className={`p-4 rounded-lg mb-6 text-sm font-medium ${message.type==='success' ? 'bg-brand-50 text-brand-700 border-l-4 border-brand-500' : 'bg-red-50 text-red-700 border-l-4 border-red-500'}`}>
-          {message.text}
-        </div>
-      )}
-      
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-8">
-         
-         {/* Profile Photo Strategy */}
-         <div className="flex flex-col items-center space-y-4 md:border-r md:border-slate-100 pr-4">
-           <div className="w-32 h-32 rounded-full overflow-hidden bg-slate-100 border-4 border-brand-50 shadow-md flex items-center justify-center relative group cursor-pointer" onClick={() => fileInputRef.current.click()}>
-              {formData.profileImage && !imageLoadError ? (
-                 <img src={formData.profileImage} alt="Profile Avatar" className="w-full h-full object-cover" onError={() => setImageLoadError(true)} />
-              ) : (
-                 <UserIcon size={48} className="text-slate-300" />
-              )}
-              <div className="absolute inset-0 bg-slate-900/40 hidden group-hover:flex items-center justify-center transition-all">
-                 <UploadCloud className="text-white relative z-10" />
+    <div className="grid items-start gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <form onSubmit={handleSubmit} className="min-w-0">
+        <Panel>
+          <div className="flex flex-wrap items-center gap-5 border-b border-line p-5 sm:p-8">
+            <Avatar name={formData.name} src={formData.profileImage} size={88} />
+            <div className="min-w-0 flex-1 basis-52">
+              <p className="font-serif text-title break-words">{user?.name}</p>
+              <p className="text-sm text-muted break-words">{user?.email}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Button size="sm" onClick={() => fileInputRef.current.click()}>Change photo</Button>
+                <span className="text-caption text-muted">JPG, PNG or WEBP, up to 2 MB</span>
               </div>
-           </div>
-           <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" className="hidden" ref={fileInputRef} onChange={handleImageUpload} />
-           <div className="text-center">
-             <button type="button" onClick={() => fileInputRef.current.click()} className="text-sm font-bold text-brand-600 hover:text-brand-800">Upload New Photo</button>
-             <p className="text-xs text-slate-400 mt-1">JPG, PNG, WEBP under 2MB</p>
-           </div>
-           
-           <div className="w-full pt-6 mt-6 border-t border-slate-100 opacity-60 pointer-events-none">
-             <label className="block text-sm font-medium text-slate-700 mb-1">Account Core ID</label>
-             <input type="email" disabled value={user?.email || ''} className="w-full px-4 py-2 border bg-slate-50 text-slate-500 rounded-lg" />
-           </div>
-         </div>
+              <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" className="hidden" aria-label="Profile photo" tabIndex={-1} onChange={handleImageUpload} />
+            </div>
+          </div>
 
-         {/* Core Properties */}
-         <div className="md:col-span-2 space-y-5">
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-             <div>
-               <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
-               <input required type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 outline-none transition-all" />
-             </div>
-             <div>
-               <label className="block text-sm font-medium text-slate-700 mb-1">Contact Number</label>
-               <input type="tel" value={formData.contactNumber} onChange={e => setFormData({...formData, contactNumber: e.target.value})} placeholder="+1 (555) 000-0000" className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 outline-none transition-all" />
-             </div>
-             
-             <div>
-               <label className="block text-sm font-medium text-slate-700 mb-1">Father's Name</label>
-               <input type="text" value={formData.fatherName} onChange={e => setFormData({...formData, fatherName: e.target.value})} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 outline-none transition-all" />
-             </div>
-             <div>
-               <label className="block text-sm font-medium text-slate-700 mb-1">Date of Birth</label>
-               <input type="date" value={formData.dob} onChange={e => setFormData({...formData, dob: e.target.value})} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 outline-none transition-all text-slate-700" />
-             </div>
-           </div>
-           
-           <div>
-             <label className="block text-sm font-medium text-slate-700 mb-1">Street Address</label>
-             <textarea value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} rows="2" className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 outline-none transition-all"></textarea>
-           </div>
-           
-           <div className="pt-4 border-t border-slate-100">
-             <label className="block text-sm font-medium text-slate-700 mb-1">Reset Password <span className="text-xs text-slate-400 font-normal">(Leave blank to keep active)</span></label>
-             <input type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} className="w-full px-4 py-2 border border-red-200 rounded-lg focus:ring-2 focus:ring-red-500 outline-none transition-all placeholder:text-red-200" placeholder="••••••••" />
-           </div>
+          <div className="p-5 sm:p-8">
+            <h2 className="mb-4 text-section">Personal details</h2>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Full name" required><TextInput {...bind('name')} type="text" autoComplete="name" /></Field>
+              <Field label="Contact number"><TextInput {...bind('contactNumber')} type="tel" autoComplete="tel" /></Field>
+              <Field label="Father’s name"><TextInput {...bind('fatherName')} type="text" autoComplete="off" /></Field>
+              <Field label="Date of birth"><TextInput {...bind('dob')} type="date" autoComplete="bday" /></Field>
+              <Field label="Address" className="sm:col-span-2"><TextArea {...bind('address')} rows={2} className="min-h-20!" autoComplete="street-address" /></Field>
+            </div>
+          </div>
 
-           <div className="pt-4 flex justify-end">
-             <button type="submit" disabled={saving} className="bg-brand-600 hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed text-white px-8 py-3 rounded-xl flex items-center justify-center transition-all shadow-md active:scale-95 font-bold">
-               <Save size={18} className="mr-2"/> {saving ? 'Saving...' : 'Commit Parameters'}
-             </button>
-           </div>
-         </div>
-         
+          <div className="border-t border-line p-5 sm:p-8">
+            <h2 className="mb-4 text-section">Password</h2>
+            <Field label="New password" hint="Leave empty to keep your current one. A new password needs 8 or more characters with upper and lower case letters, a number and a symbol. You will sign in again afterwards." className="max-w-md">
+              <PasswordInput {...bind('password')} autoComplete="new-password" />
+            </Field>
+          </div>
+
+          <div className="flex flex-col gap-4 border-t border-line p-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-6">
+            <div className="min-w-0 flex-1">{message && <Alert tone={message.tone}>{message.text}</Alert>}</div>
+            <Button type="submit" variant="primary" loading={saving}>{saving ? 'Saving…' : 'Save profile'}</Button>
+          </div>
+        </Panel>
       </form>
+
+      <Section title="Appearance" description="Saved on this device">
+        <Segmented
+          label="Theme"
+          className="pt-2"
+          value={theme === 'dark' ? 'dark' : 'light'}
+          onChange={(value) => { if (value !== theme) toggleTheme(); }}
+          options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]}
+        />
+      </Section>
     </div>
   );
 };
+
 export default ProfileEditor;

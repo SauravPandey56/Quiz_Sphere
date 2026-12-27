@@ -1,152 +1,56 @@
 import React from 'react';
-import {
-  ArrowLeft,
-  BookOpen,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Eye,
-  EyeOff,
-  Send,
-  Lock,
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Badge, Button, IconButton, cx } from '../../../../components/ui';
+import { ThemeToggle } from '../../../../components/layout/AppShell';
+import { QUIZ_STATUS_META } from '../../../../utils/quizStatus';
 
-const SAVE_STATUS_CONFIG = {
-  saving: {
-    label: 'Saving...',
-    className: 'bg-brand-500/10 text-[var(--primary)] border-[var(--primary)]/30',
-    icon: Loader2,
-    spin: true,
-  },
-  saved: {
-    label: 'Saved',
-    className: 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/30',
-    icon: CheckCircle2,
-  },
-  unsaved: {
-    label: 'Unsaved changes',
-    className: 'bg-champagne-500/10 text-champagne-600 dark:text-champagne-400 border-champagne-500/30',
-    icon: AlertCircle,
-  },
-  error: {
-    label: 'Save failed',
-    className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30',
-    icon: AlertCircle,
-  },
+const SAVE_STATUS = {
+  saving: { label: 'Saving…', icon: Loader2, className: 'text-muted' },
+  saved: { label: 'Saved', icon: Check, className: 'text-muted' },
+  unsaved: { label: 'Unsaved changes', icon: AlertCircle, className: 'text-warning' },
+  error: { label: 'Not saved', icon: AlertCircle, className: 'text-danger' },
 };
 
 const QuestionBuilderHeader = ({
-  quiz,
-  questionCount,
-  totalAllocatedMarks,
-  saveStatus,
-  isLocked,
-  showPreview,
-  onTogglePreview,
-  onBack,
-  canSubmitForReview,
-  isSubmittingReview,
-  onSubmitForReview,
+  quiz, questionCount, totalAllocatedMarks, saveStatus, isLocked, showPreview, onTogglePreview, onBack,
+  canSubmitForReview, isSubmittingReview, onSubmitForReview,
 }) => {
-  const statusInfo = SAVE_STATUS_CONFIG[saveStatus] || null;
-  const StatusIcon = statusInfo?.icon;
+  const save = SAVE_STATUS[saveStatus];
+  const SaveIcon = save?.icon;
+  const status = QUIZ_STATUS_META[quiz.status];
+  const marks = quiz.markDistributionType === 'individual' ? `${totalAllocatedMarks} of ${quiz.totalMarks ?? 0} marks assigned` : `${quiz.totalMarks ?? 0} marks`;
+  const facts = [quiz.course?.name, `${questionCount} ${questionCount === 1 ? 'question' : 'questions'}`, marks].filter(Boolean);
 
   return (
-    <header className="sticky top-0 z-30 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--border)] px-4 sm:px-6 py-3.5">
-      <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Back + Title + Metadata */}
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] hover:border-[var(--primary)]/50 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-          >
-            <ArrowLeft size={15} />
-            <span className="hidden sm:inline">Back to Dashboard</span>
-          </button>
-
+    <header className="sticky top-0 z-30 border-b border-line bg-canvas">
+      <div className="mx-auto flex w-full max-w-[1520px] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 flex-1 basis-64 items-center gap-2 sm:gap-3">
+          <IconButton icon={ArrowLeft} label="Back to dashboard" onClick={onBack} />
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-base sm:text-lg font-bold text-[var(--text)] truncate max-w-[260px] sm:max-w-[420px]">
-                {quiz?.title || 'Question Builder'}
-              </h1>
-              {quiz?.status && (
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[var(--surface-2)] border border-[var(--border)] text-[var(--muted)]">
-                  {quiz.status}
-                </span>
-              )}
-              {isLocked && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-champagne-500/10 border border-champagne-500/30 text-champagne-600 dark:text-champagne-400">
-                  <Lock size={11} /> Locked
-                </span>
-              )}
+            <div className="flex items-baseline gap-3">
+              <h1 className="truncate font-serif text-xl leading-7" title={quiz.title}>{quiz.title || 'Question builder'}</h1>
+              {isLocked ? <Badge tone="warning">Locked</Badge> : status && <Badge tone={status.tone}>{status.label}</Badge>}
             </div>
-            <div className="flex items-center gap-3 text-xs text-[var(--muted)] mt-0.5 flex-wrap">
-              {quiz?.course?.name && (
-                <span className="inline-flex items-center gap-1">
-                  <BookOpen size={12} /> {quiz.course.name}
-                </span>
-              )}
-              <span>
-                <strong className="text-[var(--text)]">{questionCount}</strong>{' '}
-                {questionCount === 1 ? 'Question' : 'Questions'}
-              </span>
-              <span>
-                Total Marks:{' '}
-                <strong className="text-[var(--text)]">
-                  {quiz?.markDistributionType === 'individual'
-                    ? `${totalAllocatedMarks} / ${quiz?.totalMarks ?? 0}`
-                    : quiz?.totalMarks ?? 0}
-                </strong>
-              </span>
-            </div>
+            <p className="truncate text-caption text-muted">{facts.join(', ')}</p>
           </div>
         </div>
 
-        {/* Right: Save Status + Preview Toggle + Submit */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {statusInfo && (
-            <span
-              role="status"
-              aria-live="polite"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${statusInfo.className}`}
-            >
-              {StatusIcon && (
-                <StatusIcon size={14} className={statusInfo.spin ? 'animate-spin' : ''} />
-              )}
-              {statusInfo.label}
-            </span>
-          )}
-
-          <button
-            type="button"
-            onClick={onTogglePreview}
-            aria-pressed={showPreview}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] hover:border-[var(--primary)]/50 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-          >
-            {showPreview ? <EyeOff size={15} /> : <Eye size={15} />}
-            <span>{showPreview ? 'Hide Preview' : 'Preview'}</span>
-          </button>
-
+        <div className="flex items-center gap-1.5 max-sm:w-full max-sm:pl-1">
+          <p role="status" className={cx('inline-flex items-center gap-1.5 text-label max-sm:mr-auto sm:px-2', save?.className)}>
+            {save && <><SaveIcon size={16} className={cx(saveStatus === 'saving' && 'animate-spin')} aria-hidden="true" />{save.label}</>}
+          </p>
+          <ThemeToggle className="max-sm:hidden" />
+          <IconButton icon={showPreview ? EyeOff : Eye} label={showPreview ? 'Hide candidate view' : 'Show candidate view'} onClick={onTogglePreview} />
           {canSubmitForReview && (
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              loading={isSubmittingReview}
+              disabled={questionCount === 0 || saveStatus === 'saving'}
+              title={questionCount === 0 ? 'Add at least one question first' : undefined}
               onClick={onSubmitForReview}
-              disabled={questionCount === 0 || isSubmittingReview || saveStatus === 'saving'}
-              title={
-                questionCount === 0
-                  ? 'Add at least one question before submitting for review'
-                  : 'Submit quiz for admin review'
-              }
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
             >
-              {isSubmittingReview ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <Send size={14} />
-              )}
-              <span>{isSubmittingReview ? 'Submitting...' : 'Submit for Review'}</span>
-            </button>
+              Submit for review
+            </Button>
           )}
         </div>
       </div>

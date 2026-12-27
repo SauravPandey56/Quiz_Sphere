@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Upload, X, Loader2, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
+import { Alert, Badge, Button, Dialog, Field, TextArea, cx } from '../../../../components/ui';
 import {
   BULK_FORMAT_EXAMPLE,
   MAX_BULK_IMPORT,
@@ -52,18 +53,6 @@ const BulkImportDialog = ({
   const validEntries = entries.filter((e) => e.isValid);
   const invalidCount = entries.length - validEntries.length;
   const importBatch = validEntries.slice(0, MAX_BULK_IMPORT);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    textareaRef.current?.focus();
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !isImporting) onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isImporting, onClose]);
-
-  if (!isOpen) return null;
 
   const handleChange = (value) => {
     setImportError('');
@@ -122,251 +111,123 @@ const BulkImportDialog = ({
 
   const isIndividual = markDistributionType === 'individual';
 
+  const plural = (n) => `${n} question${n === 1 ? '' : 's'}`;
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="bulk-import-title"
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      busy={isImporting}
+      size="xl"
+      title="Import questions"
+      description="Paste several questions at once. Each one is checked before anything is saved."
+      initialFocusRef={textareaRef}
+      footer={(
+        <>
+          <p className="self-center text-caption text-muted sm:mr-auto">
+            {invalidCount > 0 && validEntries.length > 0
+              ? 'Only questions without errors are imported. The rest stay here for you to fix.'
+              : validEntries.length > MAX_BULK_IMPORT
+                ? `Up to ${MAX_BULK_IMPORT} questions are imported at a time.`
+                : 'Nothing is saved until you choose Import.'}
+          </p>
+          <Button onClick={onClose} disabled={isImporting}>Close</Button>
+          <Button variant="primary" onClick={handleImport} loading={isImporting} disabled={importBatch.length === 0}>
+            {importBatch.length === 0 ? 'Import' : `Import ${plural(importBatch.length)}`}
+          </Button>
+        </>
+      )}
     >
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl w-full max-w-5xl max-h-[95vh] flex flex-col shadow-2xl">
-        <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-[var(--border)]">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
-              <Upload size={18} />
-            </div>
-            <div className="min-w-0">
-              <h3 id="bulk-import-title" className="text-base font-bold text-[var(--text)]">
-                Import Questions
-              </h3>
-              <p className="text-xs text-[var(--muted)] mt-0.5">
-                Paste several questions in the format below. Each one is checked before anything is
-                saved.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isImporting}
-            aria-label="Close import"
-            className="p-2 rounded-xl border border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-2)] disabled:opacity-50"
-          >
-            <X size={16} />
-          </button>
-        </div>
+      {importError && <Alert tone="danger" className="mb-4">{importError}</Alert>}
+      {notice && <Alert tone="success" className="mb-4">{notice}</Alert>}
 
-        <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-2 gap-4 p-4 sm:p-5">
-          {/* Input */}
-          <div className="flex flex-col gap-3 min-w-0">
-            <details className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 text-xs" open={!text}>
-              <summary className="cursor-pointer select-none px-3 py-2 font-semibold text-[var(--text)] flex items-center gap-1.5">
-                <FileText size={13} className="text-[var(--primary)]" /> Format guide and example
-              </summary>
-              <div className="px-3 pb-3 space-y-2 text-[var(--muted)] leading-relaxed">
-                <ul className="list-disc pl-4 space-y-0.5">
-                  <li>
-                    Start each question with <code className="text-[var(--text)]">Q:</code>. Extra lines
-                    before the options continue the question.
-                  </li>
-                  <li>
-                    List 2 to 6 options as <code className="text-[var(--text)]">A)</code>,{' '}
-                    <code className="text-[var(--text)]">B)</code>, ... in order.
-                  </li>
-                  <li>
-                    <code className="text-[var(--text)]">Answer:</code> the letter of the correct option
-                    (required).
-                  </li>
-                  <li>
-                    <code className="text-[var(--text)]">Marks:</code>{' '}
-                    {isIndividual
-                      ? 'required for this quiz (each question has its own marks).'
-                      : 'not needed: this quiz splits marks equally, so it is ignored.'}
-                  </li>
-                  <li>
-                    <code className="text-[var(--text)]">Negative:</code> optional penalty for a wrong
-                    answer (default 0, at most the marks).
-                  </li>
-                  <li>Question text up to 2000 characters, each option up to 500.</li>
-                </ul>
-                <pre className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[11px] text-[var(--text)] whitespace-pre-wrap break-words">
-                  {BULK_FORMAT_EXAMPLE}
-                </pre>
-                {!text && (
-                  <button
-                    type="button"
-                    onClick={() => handleChange(BULK_FORMAT_EXAMPLE)}
-                    className="px-3 py-1.5 rounded-lg border border-[var(--primary)]/40 text-[var(--primary)] font-semibold hover:bg-[var(--primary)]/10"
-                  >
-                    Paste this example
-                  </button>
-                )}
-              </div>
-            </details>
-
-            <label htmlFor="bulk-import-text" className="text-xs font-semibold text-[var(--text)]">
-              Questions to import
-            </label>
-            <textarea
-              id="bulk-import-text"
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="min-w-0">
+          <Field label="Questions to import">
+            <TextArea
               ref={textareaRef}
               value={text}
               onChange={(e) => handleChange(e.target.value)}
               disabled={isImporting}
               spellCheck={false}
-              rows={14}
+              rows={13}
               placeholder={'Q: Your question\nA) First option\nB) Second option\nAnswer: A'}
-              className="w-full flex-1 min-h-[14rem] px-3 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] font-mono text-xs leading-[1.5] text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 disabled:opacity-60"
+              className="font-mono text-base! leading-normal! sm:text-label! sm:font-normal!"
             />
-          </div>
-
-          {/* Preview */}
-          <div className="flex flex-col gap-3 min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold" aria-live="polite">
-              <span className="text-[var(--text)]">Preview</span>
-              <span className="px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400">
-                {validEntries.length} valid
-              </span>
-              <span
-                className={`px-2 py-0.5 rounded-full ${
-                  invalidCount > 0
-                    ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                    : 'bg-[var(--surface-2)] text-[var(--muted)]'
-                }`}
-              >
-                {invalidCount} invalid
-              </span>
+          </Field>
+          <details className="mt-4 rounded-control bg-surface-2 text-sm" open={!text}>
+            <summary className="cursor-pointer select-none rounded-control px-4 py-3 text-label text-ink">Format guide and example</summary>
+            <div className="space-y-3 px-4 pb-4 text-muted [&_code]:font-medium [&_code]:text-ink">
+              <ul className="list-disc space-y-1 pl-4">
+                <li>Start each question with <code>Q:</code>. Extra lines before the options continue the question.</li>
+                <li>List 2 to 6 options as <code>A)</code>, <code>B)</code> and so on, in order.</li>
+                <li><code>Answer:</code> the letter of the correct option (required).</li>
+                <li>
+                  <code>Marks:</code>{' '}
+                  {isIndividual ? 'required for this quiz, because each question has its own marks.' : 'not needed. This quiz splits its marks equally, so the line is ignored.'}
+                </li>
+                <li><code>Negative:</code> optional penalty for a wrong answer (0 unless you set it, at most the marks).</li>
+                <li>Question text can have up to 2000 characters, each option up to 500.</li>
+              </ul>
+              <pre className="whitespace-pre-wrap break-words rounded-card bg-surface p-3 font-mono text-caption text-ink">{BULK_FORMAT_EXAMPLE}</pre>
+              {!text && <Button size="sm" onClick={() => handleChange(BULK_FORMAT_EXAMPLE)}>Use this example</Button>}
             </div>
-
-            {entries.length === 0 ? (
-              <p className="text-xs text-[var(--muted)] py-8 text-center border border-dashed border-[var(--border)] rounded-xl">
-                Paste questions on the left to see a preview.
-              </p>
-            ) : (
-              <ol className="space-y-2">
-                {entries.map((entry, i) => (
-                  <li
-                    key={`${entry.startLine}-${i}`}
-                    className={`p-3 rounded-xl border text-xs ${
-                      entry.isValid
-                        ? 'border-[var(--border)] bg-[var(--surface-2)]/60'
-                        : 'border-red-500/40 bg-red-500/5'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-1.5 font-semibold text-[var(--text)]">
-                        {entry.isValid ? (
-                          <CheckCircle2 size={14} className="text-brand-500 shrink-0" />
-                        ) : (
-                          <AlertCircle size={14} className="text-red-500 shrink-0" />
-                        )}
-                        <span>
-                          #{i + 1}{' '}
-                          <span className="font-normal text-[var(--muted)]">
-                            (line {entry.startLine}
-                            {entry.endLine !== entry.startLine ? `–${entry.endLine}` : ''})
-                          </span>
-                        </span>
-                      </div>
-                      {!entry.isValid && (
-                        <button
-                          type="button"
-                          onClick={() => focusEntry(entry)}
-                          className="shrink-0 px-2 py-0.5 rounded-md border border-red-500/40 text-red-600 dark:text-red-400 font-semibold hover:bg-red-500/10"
-                        >
-                          Fix
-                        </button>
-                      )}
-                    </div>
-                    {entry.text && (
-                      <p className="mt-1.5 text-[var(--text)] whitespace-pre-wrap break-words line-clamp-3">
-                        {entry.text}
-                      </p>
-                    )}
-                    {entry.options.length > 0 && (
-                      <ul className="mt-1.5 space-y-0.5">
-                        {entry.options.map((opt, idx) => (
-                          <li
-                            key={idx}
-                            className={`break-words ${
-                              entry.correctOptionIndex === idx
-                                ? 'text-brand-600 dark:text-brand-400 font-semibold'
-                                : 'text-[var(--muted)]'
-                            }`}
-                          >
-                            {OPTION_LETTERS[idx]}) {opt}
-                            {entry.correctOptionIndex === idx ? ' ✓' : ''}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {entry.isValid && (
-                      <p className="mt-1.5 text-[11px] text-[var(--muted)]">
-                        {isIndividual
-                          ? `${entry.payload.marks} mark${entry.payload.marks === 1 ? '' : 's'}`
-                          : 'Equal marks'}
-                        {entry.payload.negativeMarks > 0 ? ` • −${entry.payload.negativeMarks} if wrong` : ''}
-                        {entry.marksIgnored ? ' • Marks line ignored (equal-marks quiz)' : ''}
-                      </p>
-                    )}
-                    {entry.errors.length > 0 && (
-                      <ul className="mt-1.5 space-y-0.5 text-red-600 dark:text-red-400">
-                        {entry.errors.map((err, idx) => (
-                          <li key={idx}>• {err}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
+          </details>
         </div>
 
-        <div className="p-4 sm:p-5 border-t border-[var(--border)] space-y-3">
-          {importError && (
-            <div role="alert" className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold">
-              {importError}
-            </div>
-          )}
-          {notice && (
-            <div role="status" className="p-2.5 rounded-xl bg-brand-500/10 border border-brand-500/30 text-brand-700 dark:text-brand-400 text-xs font-semibold">
-              {notice}
-            </div>
-          )}
-          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
-            <p className="text-[11px] text-[var(--muted)]">
-              {invalidCount > 0 && validEntries.length > 0
-                ? 'Only valid questions are imported. Invalid ones stay here for you to fix.'
-                : validEntries.length > MAX_BULK_IMPORT
-                  ? `Up to ${MAX_BULK_IMPORT} questions are imported at a time.`
-                  : 'Nothing is saved until you click Import.'}
-            </p>
-            <div className="flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isImporting}
-                className="px-4 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface-2)] disabled:opacity-50"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={handleImport}
-                disabled={isImporting || importBatch.length === 0}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isImporting && <Loader2 size={14} className="animate-spin" />}
-                {isImporting
-                  ? 'Importing...'
-                  : `Import ${importBatch.length} valid question${importBatch.length === 1 ? '' : 's'}`}
-              </button>
-            </div>
+        <div className="min-w-0">
+          <div className="mb-1.5 flex min-h-6 flex-wrap items-center gap-4" aria-live="polite">
+            <h3 className="mr-auto text-label">Check</h3>
+            {validEntries.length > 0 && <Badge tone="success">{validEntries.length} ready</Badge>}
+            {invalidCount > 0 && <Badge tone="danger">{invalidCount} to fix</Badge>}
           </div>
+
+          {entries.length === 0 ? (
+            <p className="border-t border-line py-4 text-sm text-muted">Your questions are listed here as you paste them</p>
+          ) : (
+            <ol className="divide-y divide-line border-y border-line">
+              {entries.map((entry, i) => (
+                <li key={`${entry.startLine}-${i}`} className="py-4 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="flex flex-wrap items-baseline gap-x-3 text-label">
+                      Question {i + 1}
+                      <Badge tone={entry.isValid ? 'success' : 'danger'}>{entry.isValid ? 'Ready' : 'Needs fixing'}</Badge>
+                      <span className="text-caption text-muted">line {entry.startLine}{entry.endLine !== entry.startLine ? `–${entry.endLine}` : ''}</span>
+                    </p>
+                    {!entry.isValid && <Button size="sm" onClick={() => focusEntry(entry)}>Go to line<span className="sr-only"> {entry.startLine}</span></Button>}
+                  </div>
+                  {entry.text && <p className="mt-2 line-clamp-3 whitespace-pre-wrap break-words font-serif text-base">{entry.text}</p>}
+                  {entry.options.length > 0 && (
+                    <ul className="mt-2 space-y-1 text-sm">
+                      {entry.options.map((opt, idx) => {
+                        const correct = entry.correctOptionIndex === idx;
+                        return (
+                          <li key={idx} className={cx('break-words', correct ? 'text-success' : 'text-muted')}>
+                            {OPTION_LETTERS[idx]}) {opt}{correct && <><Check size={14} className="ml-1 inline" aria-hidden="true" /><span className="sr-only"> (correct)</span></>}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {entry.isValid && (
+                    <p className="mt-2 text-caption text-muted">
+                      {isIndividual ? `${entry.payload.marks} mark${entry.payload.marks === 1 ? '' : 's'}` : 'Equal marks'}
+                      {entry.payload.negativeMarks > 0 ? `, ${entry.payload.negativeMarks} lost if wrong` : ''}
+                      {entry.marksIgnored ? '. The marks line is ignored in this quiz.' : ''}
+                    </p>
+                  )}
+                  {entry.errors.length > 0 && (
+                    <ul className="mt-2 list-disc space-y-0.5 pl-4 text-sm text-danger">
+                      {entry.errors.map((err, idx) => <li key={idx}>{err}</li>)}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 };
 

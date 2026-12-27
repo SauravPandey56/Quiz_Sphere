@@ -1,40 +1,18 @@
 import React from 'react';
 
-const QuizSphereLogo = ({ animated = true, className = "", size = "md", showText = true, layout = "horizontal" }) => {
-  const sizeMap = {
-    sm: "w-8 h-8",
-    md: "w-12 h-12",
-    lg: "w-20 h-20",
-    xl: "w-32 h-32"
-  };
+/** Brand mark: an answer bubble with a tick whose tail makes the Q. */
+export const LogoMark = ({ size = 24, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <circle cx="11" cy="11" r="8.75" />
+    <path d="m7.5 11.5 3 3 11 7" />
+  </svg>
+);
 
-  const textSizeMap = {
-    sm: "text-lg",
-    md: "text-2xl",
-    lg: "text-4xl",
-    xl: "text-5xl"
-  };
-
-  return (
-    <div className={`flex items-center ${layout === "vertical" ? "flex-col space-y-3" : "space-x-3"} ${className}`}>
-      <div className={`${sizeMap[size]} shrink-0 transition-all duration-300`}>
-        <img 
-          src={animated ? "/logo/QuizSphereLogoAnimated.svg" : "/logo/QuizSphereLogo.svg"} 
-          alt="QuizSphere Logo" 
-          className="w-full h-full object-contain"
-        />
-      </div>
-      
-      {showText && (
-        <div className={`font-heading tracking-tight transition-all duration-300 ${textSizeMap[size]}`}>
-          <span className="font-semibold text-[var(--text)]">Quiz</span>
-          <span className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary)] to-[#16A085]">
-            Sphere
-          </span>
-        </div>
-      )}
-    </div>
-  );
-};
+const QuizSphereLogo = ({ size = 22, className = '' }) => (
+  <span className={`inline-flex items-center gap-2.5 text-ink ${className}`}>
+    <LogoMark size={size} className="shrink-0" />
+    <span className="font-semibold leading-none" style={{ fontSize: Math.round(size * 0.78) }}>QuizSphere</span>
+  </span>
+);
 
 export default QuizSphereLogo;

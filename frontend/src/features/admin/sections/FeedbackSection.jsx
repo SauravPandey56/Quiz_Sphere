@@ -1,32 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCheck, Inbox, Mail, MailOpen, MessageSquare, Trash2 } from 'lucide-react';
 import {
-  Avatar, Badge, Button, DataState, EmptyState, Pagination, Panel, SearchInput, Segmented, SelectInput, cx,
-} from '../components/ui/AdminUI';
-import { AdminDialog } from '../components/ui/AdminDialog';
+  Badge, Button, DataState, Dialog, EmptyState, Pagination, Panel, SearchInput, Segmented, SelectInput, cx,
+} from '../../../components/ui';
 import { formatDateTime, matchesQuery, paginate, relativeTime } from '../utils/adminMetrics';
 
 const PAGE_SIZE = 20;
 
 const MessageBody = ({ item, onMarkRead, onDelete, isPending, compact = false }) => (
   <div className={cx('flex flex-col', !compact && 'h-full')}>
-    <div className="flex items-start gap-3">
-      <Avatar name={item.name} size={44} tone="neutral" />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-[var(--adm-text)] break-words">{item.name}</p>
-        <a href={`mailto:${item.email}`} className="text-xs text-[var(--adm-primary)] hover:underline break-all inline-flex items-center gap-1"><Mail size={12} aria-hidden="true" />{item.email}</a>
-        <p className="text-[11px] text-[var(--adm-muted)] mt-0.5">{formatDateTime(item.createdAt)}</p>
-      </div>
-      {item.isRead ? <Badge tone="neutral" icon={MailOpen}>Read</Badge> : <Badge tone="gold" dot>Unread</Badge>}
+    {!compact && <h2 className="font-serif text-title break-words">{item.subject || 'No subject'}</h2>}
+    <div className={cx('flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line pb-4 text-sm', !compact && 'mt-2')}>
+      <p className="min-w-0 break-words"><span className="font-medium">{item.name}</span> <a href={`mailto:${item.email}`} className="link ml-1 inline-flex min-h-6 items-center break-all text-ink-2">{item.email}</a></p>
+      <p className="flex gap-4 text-caption text-muted">{formatDateTime(item.createdAt)}<Badge tone={item.isRead ? 'neutral' : 'warning'}>{item.isRead ? 'Read' : 'Unread'}</Badge></p>
     </div>
-    {!compact && <h3 className="adm-heading text-lg font-bold text-[var(--adm-text)] mt-5 break-words">{item.subject || 'No subject'}</h3>}
-    <div className="mt-3 text-sm leading-relaxed text-[var(--adm-text-2)] whitespace-pre-wrap break-words rounded-[var(--adm-radius)] bg-[var(--adm-surface-2)] border border-[var(--adm-border)] p-4">
-      {item.message}
-    </div>
+    <div className="max-w-2xl whitespace-pre-wrap break-words pt-4 text-base leading-7">{item.message}</div>
     {!compact && (
-      <div className="flex flex-wrap gap-2 mt-5">
-        {!item.isRead && <Button variant="primary" icon={CheckCheck} loading={isPending(`feedback:read:${item._id}`)} onClick={() => onMarkRead(item)}>Mark as read</Button>}
-        <Button variant="ghost" icon={Trash2} className="text-[var(--adm-danger)] hover:text-[var(--adm-danger)] hover:bg-[var(--adm-danger-soft)]" loading={isPending(`feedback:delete:${item._id}`)} onClick={() => onDelete(item)}>Delete</Button>
+      <div className="mt-8 flex flex-wrap gap-2">
+        {!item.isRead && <Button variant="primary" loading={isPending(`feedback:read:${item._id}`)} onClick={() => onMarkRead(item)}>Mark as read</Button>}
+        <Button variant="danger-soft" loading={isPending(`feedback:delete:${item._id}`)} onClick={() => onDelete(item)}>Delete</Button>
       </div>
     )}
   </div>
@@ -64,10 +55,11 @@ const FeedbackSection = ({ feedbacks, status, retry, isPending, markFeedbackRead
   };
 
   return (
-    <div className="adm-enter">
-      <Panel className="overflow-hidden">
-        <div className="@container p-4 sm:p-5 flex flex-col @3xl:flex-row @3xl:items-center gap-3 border-b border-[var(--adm-border)]">
+    <>
+      <Panel className="@container overflow-hidden">
+        <div className="px-5 py-3 sm:px-6 flex flex-col @3xl:flex-row @3xl:items-center gap-3 border-b border-line">
           <Segmented
+            className="self-start"
             label="Read status"
             value={filter}
             onChange={setFilter}
@@ -79,8 +71,8 @@ const FeedbackSection = ({ feedbacks, status, retry, isPending, markFeedbackRead
           />
           <div className="flex flex-col @lg:flex-row gap-2 @3xl:ml-auto w-full @3xl:w-auto">
             <SearchInput value={query} onChange={setQuery} placeholder="Search name, email or text" label="Search messages" className="flex-1 @3xl:min-w-[260px]" />
-            <label className="sr-only" htmlFor="adm-fb-sort">Sort messages</label>
-            <SelectInput id="adm-fb-sort" value={sort} onChange={(e) => setSort(e.target.value)} className="@lg:w-40">
+            <label className="sr-only" htmlFor="fb-sort">Sort messages</label>
+            <SelectInput id="fb-sort" value={sort} onChange={(e) => setSort(e.target.value)} className="@lg:w-40">
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
             </SelectInput>
@@ -92,37 +84,33 @@ const FeedbackSection = ({ feedbacks, status, retry, isPending, markFeedbackRead
           onRetry={() => retry('feedbacks')}
           isEmpty={filtered.length === 0}
           empty={feedbacks.length === 0
-            ? <EmptyState icon={Inbox} title="Inbox is empty" description="Bug reports and requests sent from the platform's feedback form appear here." />
-            : <EmptyState icon={Inbox} title={filter === 'unread' && !query ? 'No unread messages' : 'No messages match'} description={filter === 'unread' && !query ? 'You’re all caught up.' : 'Try a different search or filter.'} />}
+            ? <EmptyState title="Inbox is empty" description="Bug reports and requests sent from the platform's feedback form appear here." />
+            : <EmptyState title={filter === 'unread' && !query ? 'No unread messages' : 'No messages match'} description={filter === 'unread' && !query ? 'Every message has been read.' : 'Try a different search or filter.'} />}
         >
           <div className={split ? 'grid grid-cols-[minmax(300px,400px)_1fr] min-h-[560px]' : undefined}>
-            <div className={cx('flex flex-col min-w-0', split && 'border-r border-[var(--adm-border)]')}>
+            <div className={cx('flex flex-col min-w-0', split && 'border-r border-line')}>
               <ul className="flex-1" aria-label="Messages">
                 {pageData.rows.map((f) => {
                   const active = shown?._id === f._id;
                   return (
-                    <li key={f._id} className="border-b border-[var(--adm-border)] last:border-b-0">
+                    <li key={f._id} className="border-b border-line last:border-b-0">
                       <button
                         type="button"
                         onClick={() => setSelectedId(f._id)}
                         aria-current={split && active ? 'true' : undefined}
                         className={cx(
-                          'relative w-full text-left flex gap-3 px-4 sm:px-5 py-3.5 transition-colors',
-                          active && split ? 'bg-[var(--adm-primary-soft)]' : 'hover:bg-[var(--adm-surface-2)]',
+                          'flex w-full px-5 py-3.5 text-left transition-colors focus-visible:-outline-offset-2 sm:px-6',
+                          active && split ? 'bg-marker-soft' : 'hover:bg-surface-2',
                         )}
                       >
-                        {active && split && <span className="absolute left-0 top-0 bottom-0 w-[3px] bg-[var(--adm-primary)]" aria-hidden="true" />}
-                        <span className="relative">
-                          <Avatar name={f.name} size={36} tone={f.isRead ? 'neutral' : 'primary'} />
-                          {!f.isRead && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--adm-gold-bright)] ring-2 ring-[var(--adm-surface)]" aria-hidden="true" />}
-                        </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
-                            <span className={cx('text-[13px] truncate', f.isRead ? 'text-[var(--adm-text-2)]' : 'font-bold text-[var(--adm-text)]')}>{f.name}</span>
-                            <span className="text-[11px] text-[var(--adm-faint)] whitespace-nowrap" title={formatDateTime(f.createdAt)}>{relativeTime(f.createdAt)}</span>
+                            {!f.isRead && <span className="mr-0.5 size-2 shrink-0 self-center rounded-full bg-ink" aria-hidden="true" />}
+                            <span className={cx('min-w-0 flex-1 truncate text-sm', f.isRead ? 'text-ink-2' : 'font-medium text-ink')}>{f.name}</span>
+                            <span className="text-caption text-muted whitespace-nowrap" title={formatDateTime(f.createdAt)}>{relativeTime(f.createdAt)}</span>
                           </span>
-                          <span className={cx('block text-xs truncate', f.isRead ? 'text-[var(--adm-muted)]' : 'font-semibold text-[var(--adm-text)]')}>{f.subject || 'No subject'}</span>
-                          <span className="block text-xs text-[var(--adm-muted)] truncate">{f.message}</span>
+                          <span className={cx('block text-caption truncate', f.isRead ? 'text-muted' : 'text-ink')}>{f.subject || 'No subject'}</span>
+                          <span className="block text-caption text-muted truncate">{f.message}</span>
                           <span className="sr-only">{f.isRead ? 'Read' : 'Unread'}</span>
                         </span>
                       </button>
@@ -134,10 +122,10 @@ const FeedbackSection = ({ feedbacks, status, retry, isPending, markFeedbackRead
             </div>
 
             {split && (
-              <section className="p-6 min-w-0" aria-label="Selected message">
+              <section className="min-w-0 p-8" aria-label="Selected message">
                 {shown
                   ? <MessageBody item={shown} onMarkRead={markFeedbackRead} onDelete={handleDelete} isPending={isPending} />
-                  : <EmptyState icon={MessageSquare} title="Select a message" />}
+                  : <EmptyState title="Select a message" />}
               </section>
             )}
           </div>
@@ -145,22 +133,22 @@ const FeedbackSection = ({ feedbacks, status, retry, isPending, markFeedbackRead
       </Panel>
 
       {!split && selected && (
-        <AdminDialog
+        <Dialog
           open
           onClose={() => setSelectedId(null)}
           title={selected.subject || 'No subject'}
           description={`From ${selected.name}`}
           footer={(
             <>
-              <Button variant="ghost" icon={Trash2} className="sm:mr-auto text-[var(--adm-danger)] hover:text-[var(--adm-danger)] hover:bg-[var(--adm-danger-soft)]" loading={isPending(`feedback:delete:${selected._id}`)} onClick={() => handleDelete(selected)}>Delete</Button>
-              {!selected.isRead && <Button variant="primary" icon={CheckCheck} loading={isPending(`feedback:read:${selected._id}`)} onClick={() => markFeedbackRead(selected)}>Mark as read</Button>}
+              <Button variant="danger-soft" className="sm:mr-auto" loading={isPending(`feedback:delete:${selected._id}`)} onClick={() => handleDelete(selected)}>Delete</Button>
+              {!selected.isRead && <Button variant="primary" loading={isPending(`feedback:read:${selected._id}`)} onClick={() => markFeedbackRead(selected)}>Mark as read</Button>}
             </>
           )}
         >
           <MessageBody item={selected} compact onMarkRead={markFeedbackRead} onDelete={handleDelete} isPending={isPending} />
-        </AdminDialog>
+        </Dialog>
       )}
-    </div>
+    </>
   );
 };
 

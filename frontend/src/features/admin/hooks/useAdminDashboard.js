@@ -1,5 +1,7 @@
 import { useState, useEffect, useContext, useCallback, useRef } from 'react';
 import { AuthContext } from '../../auth/context/AuthContext';
+import { useNotices } from '../../../hooks/useNotices';
+import { useTabParam } from '../../../hooks/useTabParam';
 import {
   fetchCourses,
   createCourse,
@@ -30,6 +32,9 @@ import {
   deleteQuizById,
 } from '../services/adminService';
 
+// The first tab is the default; the others open with ?tab=…
+const TABS = ['dashboard', 'results', 'quizzes', 'users', 'settings', 'feedback'];
+
 const DATASETS = ['courses', 'users', 'performance', 'quizzes', 'settings', 'feedbacks'];
 const LOADERS = {
   courses: fetchCourses,
@@ -51,14 +56,15 @@ const serverMessage = (err, fallback) => err?.response?.data?.message || fallbac
 
 /**
  * State and actions for the admin panel. Every API call and its payload is the
- * same as before the redesign; what changed is presentation: per-dataset load
- * status, in-app confirmation dialogs and toasts instead of window.confirm /
- * alert, and a guard so one action cannot be submitted twice.
+ * same as before the redesign. Confirmations, toasts and the double-submit
+ * guard come from useNotices.
  */
 export const useAdminDashboard = () => {
   const { user } = useContext(AuthContext);
 
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useTabParam(TABS);
+  const notices = useNotices();
+  const { notify, requestConfirm, runOnce } = notices;
 
   const [data, setData] = useState({
     courses: [], users: [], performance: [], quizzes: [], settings: [], feedbacks: [],
@@ -69,11 +75,6 @@ export const useAdminDashboard = () => {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [unreadFeedbackCount, setUnreadFeedbackCount] = useState(0);
 
-  const [toasts, setToasts] = useState([]);
-  const [confirmState, setConfirmState] = useState(null);
-  const [pending, setPending] = useState({});
-  const pendingRef = useRef(new Set());
-  const toastId = useRef(0);
   const mounted = useRef(true);
 
   // Set in the effect (not only at init) so React StrictMode's mount →
@@ -82,44 +83,6 @@ export const useAdminDashboard = () => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-
-  /* ------------------------------------------------------------ feedback UI */
-
-  const dismissToast = useCallback((id) => setToasts((list) => list.filter((t) => t.id !== id)), []);
-
-  const notify = useCallback((tone, title, message) => {
-    toastId.current += 1;
-    const id = toastId.current;
-    setToasts((list) => [...list.slice(-3), { id, tone, title, message }]);
-    setTimeout(() => { if (mounted.current) dismissToast(id); }, tone === 'error' ? 7000 : 4500);
-  }, [dismissToast]);
-
-  /** Opens the confirmation dialog; resolves true when the admin confirms. */
-  const requestConfirm = useCallback((options) => new Promise((resolve) => {
-    setConfirmState({ ...options, resolve });
-  }), []);
-
-  const resolveConfirm = useCallback((answer) => {
-    setConfirmState((current) => {
-      current?.resolve(answer);
-      return null;
-    });
-  }, []);
-
-  /** Runs an action at most once at a time per key (double-click safe). */
-  const runOnce = useCallback(async (key, fn) => {
-    if (pendingRef.current.has(key)) return undefined;
-    pendingRef.current.add(key);
-    setPending((p) => ({ ...p, [key]: true }));
-    try {
-      return await fn();
-    } finally {
-      pendingRef.current.delete(key);
-      if (mounted.current) setPending((p) => { const next = { ...p }; delete next[key]; return next; });
-    }
-  }, []);
-
-  const isPending = useCallback((key) => Boolean(pending[key]), [pending]);
 
   /* ------------------------------------------------------------------ data */
 
@@ -445,11 +408,8 @@ export const useAdminDashboard = () => {
     status,
     lastUpdated,
     unreadFeedbackCount,
-    toasts,
-    dismissToast,
-    confirmState,
-    resolveConfirm,
-    isPending,
+    notices,
+    isPending: notices.isPending,
     retry,
     handleCreateCourse,
     deleteCourse,

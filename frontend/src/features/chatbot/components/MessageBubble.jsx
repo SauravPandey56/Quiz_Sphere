@@ -1,24 +1,15 @@
 import React from 'react';
+import { cx } from '../../../components/ui';
 
 const MessageBubble = ({ message }) => {
   const isUser = message.sender === 'user';
-
+  const time = new Date(message.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   return (
-    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} animate-fade-in mb-3`}>
-      {!isUser && (
-        <div className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center mr-2 shrink-0 shadow-sm border border-brand-50">
-          🤖
-        </div>
-      )}
-      <div className={`px-4 py-3 rounded-2xl max-w-[80%] text-sm leading-relaxed shadow-sm ${
-        isUser
-          ? 'bg-brand-600 text-white rounded-br-sm'
-          : 'bg-white border border-slate-100 text-slate-700 rounded-bl-sm'
-      }`}>
+    <div className={cx('animate-enter mb-3 flex', isUser ? 'justify-end' : 'justify-start')}>
+      <div className={cx('max-w-[84%] rounded-card px-4 py-3 text-sm', isUser ? 'rounded-br-md bg-primary text-white' : 'rounded-bl-md bg-surface-3 text-ink')}>
+        <span className="sr-only">{isUser ? 'You: ' : 'Assistant: '}</span>
         {message.text}
-        <div className={`text-[10px] mt-1.5 text-right font-medium opacity-70 ${isUser ? 'text-brand-100' : 'text-slate-400'}`}>
-          {message.timestamp ? new Date(message.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-        </div>
+        <span className={cx('mt-1 block text-right text-caption', isUser ? 'text-white/80' : 'text-muted')}>{time}</span>
       </div>
     </div>
   );

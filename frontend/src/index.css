@@ -4,232 +4,273 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Forest Luxury brand tokens. The only accent colours are:
- *   Forest Green #142D27 (forest-900) · Jade #16A085 (brand-500) · Champagne #E5C6A0 (champagne-300)
- * Each is expanded into a tint/shade scale for hover, text and surface use.
- * slate is retuned to plain neutral greys. red is kept only for errors and
- * wrong answers (a state colour, not an accent).
+ * QuizSphere design tokens: an exam desk.
+ *
+ *   canvas   the desk pad      pages you read lie on it, divided by rules
+ *   surface  a white sheet     things you fill in or work through
+ *   ink      printed type      text, main buttons, filled answer bubbles
+ *   marker   the highlighter   where you are, what you picked, what comes next
+ *   danger   the red pen       marking, warnings and errors
+ *
+ * Components use these roles and never a raw hex. Light values live on :root,
+ * dark values on .dark. Every text role is at least 4.5:1 on the surfaces it is
+ * used on, and `control` (input and bubble outlines) at least 3:1.
  */
-@theme {
-  --color-brand-50: #E8F6F2;
-  --color-brand-100: #C6EAE0;
-  --color-brand-200: #97D8C7;
-  --color-brand-300: #5FC2A9;
-  --color-brand-400: #34AF93;
-  --color-brand-500: #16A085;
-  --color-brand-600: #0F7A65;
-  --color-brand-700: #0C6251;
-  --color-brand-800: #0B4E41;
-  --color-brand-900: #0A3B32;
-  --color-brand-950: #062620;
-
-  --color-forest-50: #EEF3F1;
-  --color-forest-100: #D5E1DD;
-  --color-forest-200: #ABC3BB;
-  --color-forest-300: #7E9F95;
-  --color-forest-400: #557B70;
-  --color-forest-500: #3A5F55;
-  --color-forest-600: #2A4A41;
-  --color-forest-700: #1F3B34;
-  --color-forest-800: #19332D;
-  --color-forest-900: #142D27;
-  --color-forest-950: #0B1A16;
-
-  --color-champagne-50: #FCF8F2;
-  --color-champagne-100: #F8EFE2;
-  --color-champagne-200: #F1E0C9;
-  --color-champagne-300: #E5C6A0;
-  --color-champagne-400: #D9AE7C;
-  --color-champagne-500: #C9955E;
-  --color-champagne-600: #A97847;
-  --color-champagne-700: #87603A;
-  --color-champagne-800: #6A4C30;
-  --color-champagne-900: #523B27;
-  --color-champagne-950: #2E2016;
-
-  --color-slate-50: #F7F8F7;
-  --color-slate-100: #EFF1F0;
-  --color-slate-200: #E1E5E3;
-  --color-slate-300: #C9CFCC;
-  --color-slate-400: #9AA39F;
-  --color-slate-500: #6E7873;
-  --color-slate-600: #535C58;
-  --color-slate-700: #3F4743;
-  --color-slate-800: #2A312E;
-  --color-slate-900: #1B201E;
-  --color-slate-950: #0F1311;
-}
-
 :root {
-  --bg: #F7F8F7;
-  --surface: #FFFFFF;
-  --surface-2: #EFF1F0;
-  --border: #E1E5E3;
+  color-scheme: light;
 
-  --primary: #0F7A65;
-  --primary-hover: #0C6251;
+  --qs-canvas: #F2F3F0;
+  --qs-surface: #FFFFFF;
+  --qs-surface-2: #F8F9F6;
+  --qs-surface-3: #E8E9E4;
+  --qs-line: #DCDED8;
+  --qs-line-2: #C2C6BF;
+  --qs-control: #838882;
 
-  --gold: #E5C6A0;
+  --qs-ink: #1A1C1B;
+  --qs-ink-2: #474B48;
+  --qs-muted: #616561;
+  --qs-faint: #757A75;
 
-  --text: #1B201E;
-  --muted: #6E7873;
+  --qs-primary: #1A1C1B;
+  --qs-primary-hover: #3A3E3B;
+  --qs-on-primary: #FFFFFF;
 
-  --correct: #16A085;
-  --wrong: #DC2626;
-  --warning: #C9955E;
+  --qs-marker-soft: #FFF3B8;
+  --qs-success: #1E6B47;
+  --qs-success-soft: #DFEFE5;
+  --qs-warning: #6B5000;
+  --qs-warning-soft: #FFF3B8;
+  --qs-danger: #BA2F19;
+  --qs-danger-soft: #FAE7E2;
 
-  --radius-card: 16px;
-  --radius-btn: 12px;
-
-  --shadow: 0 10px 30px rgba(20, 45, 39, 0.08);
-
-  --gradient-primary: linear-gradient(135deg, #142D27 0%, #16A085 100%);
-  --gradient-gold: linear-gradient(135deg, #E5C6A0 0%, #C9955E 100%);
+  --qs-overlay: rgb(26 28 27 / 0.45);
+  --qs-shadow-card: 0 1px 2px rgb(26 28 27 / 0.07);
+  --qs-shadow-overlay: 0 1px 2px rgb(26 28 27 / 0.08), 0 20px 48px -12px rgb(26 28 27 / 0.28);
 }
 
 .dark {
-  --bg: #0B1714;
-  --surface: #11211D;
-  --surface-2: #18302A;
-  --border: #24413A;
+  color-scheme: dark;
 
-  --primary: #16A085;
-  --primary-hover: #34AF93;
+  --qs-canvas: #121413;
+  --qs-surface: #1B1E1C;
+  --qs-surface-2: #212422;
+  --qs-surface-3: #2A2E2B;
+  --qs-line: #2E322F;
+  --qs-line-2: #454A46;
+  --qs-control: #757B76;
 
-  --text: #EFF1F0;
-  --muted: #9AA39F;
+  --qs-ink: #ECEEE9;
+  --qs-ink-2: #C3C7C1;
+  --qs-muted: #9DA29C;
+  --qs-faint: #868B86;
 
-  --wrong: #F87171;
+  --qs-primary: #ECEEE9;
+  --qs-primary-hover: #FFFFFF;
+  --qs-on-primary: #1A1C1B;
 
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  --qs-marker-soft: #3B3515;
+  --qs-success: #84CBA2;
+  --qs-success-soft: #1C3226;
+  --qs-warning: #F2D25A;
+  --qs-warning-soft: #3B3515;
+  --qs-danger: #FF8D73;
+  --qs-danger-soft: #3D211A;
 
-  --gradient-primary: linear-gradient(135deg, #1F3B34 0%, #16A085 100%);
+  --qs-overlay: rgb(0 0 0 / 0.6);
+  --qs-shadow-card: inset 0 0 0 1px var(--qs-line);
+  --qs-shadow-overlay: 0 0 0 1px var(--qs-line-2), 0 24px 56px -12px rgb(0 0 0 / 0.8);
 }
 
-@layer utilities {
-  .glass {
-    @apply bg-white/70 backdrop-blur-lg border border-white/40 shadow-xl;
+@theme inline {
+  /* Only the roles below exist as colour utilities. */
+  --color-*: initial;
+  --color-white: #FFFFFF;
+  --color-canvas: var(--qs-canvas);
+  --color-surface: var(--qs-surface);
+  --color-surface-2: var(--qs-surface-2);
+  --color-surface-3: var(--qs-surface-3);
+  --color-line: var(--qs-line);
+  --color-line-2: var(--qs-line-2);
+  --color-control: var(--qs-control);
+  --color-ink: var(--qs-ink);
+  --color-ink-2: var(--qs-ink-2);
+  --color-muted: var(--qs-muted);
+  --color-faint: var(--qs-faint);
+  --color-primary: var(--qs-primary);
+  --color-primary-hover: var(--qs-primary-hover);
+  --color-on-primary: var(--qs-on-primary);
+  /* The highlighter and the ink on it are the same in both themes. */
+  --color-marker: #FFD93B;
+  --color-marker-hover: #F4C91C;
+  --color-on-marker: #1A1C1B;
+  --color-marker-soft: var(--qs-marker-soft);
+  --color-success: var(--qs-success);
+  --color-success-soft: var(--qs-success-soft);
+  --color-warning: var(--qs-warning);
+  --color-warning-soft: var(--qs-warning-soft);
+  --color-danger: var(--qs-danger);
+  --color-danger-soft: var(--qs-danger-soft);
+  --color-danger-solid: #BA2F19;
+  --color-danger-solid-hover: #9B2512;
+  --color-overlay: var(--qs-overlay);
+
+  --shadow-card: var(--qs-shadow-card);
+  --shadow-overlay: var(--qs-shadow-overlay);
+}
+
+@theme {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+
+  /*
+   * Type roles. The serif prints: large titles, questions and figures (with
+   * font-serif). The sans runs the interface. Size and colour make the
+   * hierarchy; nothing is heavier than 600.
+   */
+  --text-display: clamp(2.25rem, 1.4rem + 3.4vw, 4rem);
+  --text-display--line-height: 1.12;
+  --text-display--letter-spacing: -0.022em;
+  --text-display--font-weight: 400;
+  --text-headline: clamp(1.875rem, 1.45rem + 1.7vw, 2.875rem);
+  --text-headline--line-height: 1.18;
+  --text-headline--letter-spacing: -0.018em;
+  --text-headline--font-weight: 400;
+  --text-title: clamp(1.5rem, 1.36rem + 0.55vw, 1.875rem);
+  --text-title--line-height: 1.3;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 400;
+  --text-question: clamp(1.25rem, 1.1rem + 0.65vw, 1.6875rem);
+  --text-question--line-height: 1.48;
+  --text-question--font-weight: 400;
+  --text-section: 1.0625rem;
+  --text-section--line-height: 1.5rem;
+  --text-section--font-weight: 500;
+  --text-card: 0.9375rem;
+  --text-card--line-height: 1.375rem;
+  --text-card--font-weight: 500;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 500;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.25rem;
+  --text-caption--font-weight: 400;
+  --text-stat: 1.75rem;
+  --text-stat--line-height: 2.25rem;
+  --text-stat--letter-spacing: -0.01em;
+  --text-stat--font-weight: 400;
+  --text-lead: clamp(3.5rem, 2.9rem + 2.4vw, 4.75rem);
+  --text-lead--line-height: 1;
+  --text-lead--letter-spacing: -0.03em;
+  --text-lead--font-weight: 400;
+
+  /* Paper has nearly square corners; controls are a little softer. */
+  --radius-control: 6px;
+  --radius-card: 3px;
+  --radius-dialog: 8px;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-enter: qs-enter 320ms var(--ease-soft) both;
+  --animate-fade: qs-fade 160ms ease-out both;
+  --animate-dialog: qs-dialog 200ms var(--ease-soft) both;
+  --animate-menu: qs-menu 160ms var(--ease-soft) both;
+  --animate-sheet: qs-sheet 260ms var(--ease-soft) both;
+
+  @keyframes qs-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes qs-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes qs-dialog { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes qs-menu { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  @keyframes qs-sheet { from { opacity: 0.4; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--qs-canvas);
+    color: var(--qs-ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    font-synthesis: none;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
   }
-  .glass-dark {
-    @apply bg-slate-900/60 backdrop-blur-xl border border-slate-700/50 shadow-xl text-white;
+
+  h1, h2, h3 { text-wrap: balance; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+  button, a { touch-action: manipulation; }
+  ::placeholder { color: var(--qs-faint); opacity: 1; }
+  ::selection { background: #FFD93B; color: #1A1C1B; }
+}
+
+/* One focus ring for every control. Unlayered so utilities cannot drop it. */
+:focus-visible {
+  outline: 2px solid var(--qs-ink);
+  outline-offset: 2px;
+}
+[tabindex="-1"]:focus-visible { outline: none; }
+
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--qs-line-2) transparent;
+}
+
+/* Inline text link: ink with a quiet rule that darkens on hover. */
+@utility link {
+  text-decoration: underline;
+  text-decoration-color: var(--qs-line-2);
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 150ms;
+  &:hover { text-decoration-color: currentColor; }
+}
+
+/* A stroke of the highlighter behind words; `highlight-on` draws it. */
+@utility highlight {
+  margin-inline: -0.35em;
+  padding: 0.12em 0.35em;
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  background: linear-gradient(#FFD93B, #FFD93B) no-repeat 0 / 0 100%;
+  transition: background-size 220ms var(--ease-soft), color 120ms;
+}
+@utility highlight-on {
+  background-size: 100% 100%;
+  color: #1A1C1B;
+}
+
+/* Large serif type: the stroke stays inside its own line and clear of its neighbours. */
+@utility highlight-title {
+  margin-inline: 0 !important;
+  padding: 0 0.12em !important;
+  background-position: 0 62% !important;
+  background-size: 100% 1.04em !important;
+}
+
+@utility skeleton {
+  border-radius: 3px;
+  background: var(--qs-surface-3);
+  animation: qs-pulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes qs-pulse { from { opacity: 1; } to { opacity: 0.5; } }
+
+/* The examiner's pen circles a score once, when the result opens. */
+.pen-stroke { animation: qs-pen 700ms 250ms var(--ease-soft) both; }
+@keyframes qs-pen { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* One icon weight everywhere. */
+.lucide { stroke-width: 1.5; }
+
+.recharts-wrapper:focus, .recharts-surface:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
   }
-  .glass-panel {
-    @apply bg-white/40 backdrop-blur-md border border-white/30 rounded-2xl shadow-lg;
-  }
-  .glass-panel-dark {
-    @apply bg-slate-800/50 backdrop-blur-md border border-slate-600/40 rounded-2xl shadow-lg text-white;
-  }
-}
-
-body {
-  font-family: 'Inter', sans-serif;
-  @apply bg-gradient-to-br from-slate-50 via-white to-forest-50 min-h-screen text-slate-800 transition-colors duration-300;
-}
-
-.dark body {
-  @apply bg-[#0B1714] text-slate-100;
-}
-
-.dark .bg-white {
-  @apply !bg-[#11211D];
-}
-
-.dark .bg-slate-50 {
-  @apply !bg-[#0B1714];
-}
-
-.dark .bg-slate-50\/50 {
-  @apply !bg-[#0B1714]/50;
-}
-
-.dark .bg-slate-100, .dark .bg-slate-200 {
-  @apply !bg-[#18302A];
-}
-
-.dark .text-slate-800, .dark .text-slate-900, .dark .text-gray-800 {
-  @apply !text-slate-100;
-}
-
-.dark .text-slate-700 {
-  @apply !text-slate-200;
-}
-
-.dark .text-slate-600 {
-  @apply !text-slate-300;
-}
-
-.dark .text-slate-500, .dark .text-slate-400 {
-  @apply !text-slate-400;
-}
-
-.dark .border-slate-100, .dark .border-slate-200, .dark .border-slate-300, .dark .border-gray-200 {
-  @apply !border-[#24413A];
-}
-
-.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  @apply !border-[#24413A];
-}
-
-.dark .divide-slate-100\/60 > :not([hidden]) ~ :not([hidden]) {
-  @apply !border-[#24413A]/60;
-}
-
-.dark .divide-slate-100\/80 > :not([hidden]) ~ :not([hidden]) {
-  @apply !border-[#24413A]/80;
-}
-
-.dark .border-slate-100\/50, .dark .border-slate-200\/60 {
-  @apply !border-[#24413A]/50;
-}
-
-.dark .bg-slate-50\/80 {
-  @apply !bg-[#0B1714]/80;
-}
-
-.dark .bg-slate-50\/30 {
-  @apply !bg-[#0B1714]/30;
-}
-
-.dark .bg-slate-200\/50 {
-  @apply !bg-[#18302A]/50;
-}
-
-.dark .hover\:bg-slate-50\/80:hover {
-  @apply !bg-[#18302A]/80;
-}
-
-.dark .glass {
-  @apply !bg-[#11211D]/70 !backdrop-blur-xl !border-[#24413A] !shadow-xl !text-white;
-}
-
-.dark .glass-panel {
-  @apply !bg-[#11211D]/80 !backdrop-blur-md !border-[#24413A] !rounded-2xl !shadow-lg !text-white;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes slideInRight {
-  from { opacity: 0; transform: translateX(20px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-20px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.4s ease-out forwards;
-}
-
-.animate-slide-right {
-  animation: slideInRight 0.3s ease-out forwards;
-}
-
-.animate-slide-left {
-  animation: slideInLeft 0.3s ease-out forwards;
 }

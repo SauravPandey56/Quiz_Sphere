@@ -1,7 +1,10 @@
-import { useState, useEffect, useRef, useMemo, useContext } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../auth/context/AuthContext';
-import { submitFeedback as submitFeedbackApi } from '../../../services/feedbackService';
+import { useDatasets } from '../../../hooks/useDatasets';
+import { useNotices } from '../../../hooks/useNotices';
+import { useTabParam } from '../../../hooks/useTabParam';
+import { attemptBelongsToQuiz } from '../utils/liveExams';
 import {
   fetchCandidateAttempts,
   fetchCandidateQuizzes,
@@ -11,178 +14,111 @@ import {
   startQuizAttempt,
 } from '../services/candidateService';
 
+const TABS = ['dashboard', 'quizzes', 'history', 'results', 'leaderboard', 'notifications', 'profile', 'support'];
+
+const LOADERS = {
+  quizzes: fetchCandidateQuizzes,
+  attempts: fetchCandidateAttempts,
+  leaderboard: fetchLeaderboard,
+  notifications: fetchNotifications,
+};
+const NO_DATA = { quizzes: [], attempts: [], leaderboard: [], notifications: [] };
+
 export const useCandidateDashboard = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
+  const notices = useNotices();
+  const { notify, runOnce } = notices;
+  const [activeTab, setActiveTab] = useTabParam(TABS);
 
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [preparingEnvironments, setPreparingEnvironments] = useState({});
-
-  const [feedbackCategory, setFeedbackCategory] = useState('');
-  const [feedbackRating, setFeedbackRating] = useState(5);
-  const [feedbackMessage, setFeedbackMessage] = useState('');
-  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
-
-  const [quizzes, setQuizzes] = useState([]);
-  const [attempts, setAttempts] = useState([]);
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-
-  const completedAttempts = useMemo(
-    () => attempts.filter((a) => a.status === 'completed'),
-    [attempts]
-  );
-  const totalAttempted = completedAttempts.length;
-  const avgScore = useMemo(() => {
-    return totalAttempted > 0
-      ? (
-          completedAttempts.reduce((acc, curr) => acc + (curr.score || 0), 0) /
-          totalAttempted
-        ).toFixed(1)
-      : 0;
-  }, [completedAttempts, totalAttempted]);
-
-  const myRank = useMemo(() => {
-    const studentRankObj = leaderboard.find((l) => l.candidateName === user.name);
-    return studentRankObj ? leaderboard.indexOf(studentRankObj) + 1 : '-';
-  }, [leaderboard, user?.name]);
-
-  const fetchDashboardData = async () => {
-    try {
-      const [quizList, attemptList, leaderList, notifList] = await Promise.all([
-        fetchCandidateQuizzes().catch(() => []),
-        fetchCandidateAttempts().catch(() => []),
-        fetchLeaderboard().catch(() => []),
-        fetchNotifications().catch(() => []),
-      ]);
-
-      setQuizzes(quizList);
-      setAttempts(attemptList);
-      setLeaderboard(leaderList);
-      setNotifications(notifList);
-    } catch (err) {
-      console.error('Data synchronization error:', err);
-    }
-  };
+  const { data, setData, status, load, retry } = useDatasets(LOADERS, NO_DATA);
+  const [deviceChecks, setDeviceChecks] = useState({});
 
   useEffect(() => {
-    fetchDashboardData();
-  }, [activeTab]);
+    load();
+  }, [activeTab, load]);
 
   // Quiz polling every 30s with overlap guard (notifications decoupled)
   const isPollingRef = useRef(false);
   useEffect(() => {
-    let pollInterval;
-    if (activeTab === 'dashboard' || activeTab === 'quizzes') {
-      pollInterval = setInterval(async () => {
-        if (isPollingRef.current) return;
-        isPollingRef.current = true;
-        try {
-          const quizList = await fetchCandidateQuizzes();
-          setQuizzes(quizList);
-        } catch {
-          // Ignore polling errors quietly
-        } finally {
-          isPollingRef.current = false;
-        }
-      }, 30000);
-    }
+    if (activeTab !== 'dashboard' && activeTab !== 'quizzes') return undefined;
+    const pollInterval = setInterval(async () => {
+      if (isPollingRef.current) return;
+      isPollingRef.current = true;
+      await load(['quizzes']);
+      isPollingRef.current = false;
+    }, 30000);
+    return () => clearInterval(pollInterval);
+  }, [activeTab, load]);
 
-    return () => {
-      if (pollInterval) clearInterval(pollInterval);
-    };
-  }, [activeTab]);
-
-  // Mark as read when opening notifications tab (isolated effect)
+  // Opening the notifications tab marks them read; `isNew` keeps the ones that
+  // were unread recognisable until the tab is left.
+  const { notifications } = data;
   useEffect(() => {
-    if (activeTab === 'notifications') {
-      const hasUnread = notifications.some((n) => !n.isRead);
-      if (hasUnread) {
-        markAllNotificationsRead()
-          .then(() => {
-            setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-          })
-          .catch((err) => console.error('Failed to mark notifications as read', err));
+    if (activeTab !== 'notifications' || !notifications.some((n) => !n.isRead)) return;
+    markAllNotificationsRead()
+      .then(() => setData((prev) => ({
+        ...prev,
+        notifications: prev.notifications.map((n) => ({ ...n, isNew: n.isNew || !n.isRead, isRead: true })),
+      })))
+      .catch((err) => console.error('Failed to mark notifications as read', err));
+  }, [activeTab, notifications, setData]);
+
+  const { attempts, leaderboard } = data;
+  const completedAttempts = useMemo(() => attempts.filter((a) => a.status === 'completed'), [attempts]);
+  const ownAttemptIds = useMemo(() => new Set(attempts.map((a) => String(a._id))), [attempts]);
+  // Leaderboard rows are attempts, so ids identify the candidate; names can repeat.
+  const bestRank = useMemo(() => {
+    const index = leaderboard.findIndex((row) => ownAttemptIds.has(String(row._id)));
+    return index === -1 ? null : index + 1;
+  }, [leaderboard, ownAttemptIds]);
+
+  /** Opens a quiz: continues an attempt in progress, otherwise starts one. */
+  const openQuiz = (quiz) => {
+    const deploymentId = quiz.deploymentId || quiz._id;
+    return runOnce(`open:${deploymentId}`, async () => {
+      const active = attempts.find((a) => a.status !== 'completed' && attemptBelongsToQuiz(a, quiz));
+      if (active) {
+        navigate(`/attempt/${active._id}`);
+        return;
       }
-    }
-  }, [activeTab, notifications]);
-
-  const handleStartQuiz = async (deploymentId) => {
-    try {
-      const data = await startQuizAttempt(deploymentId);
-      navigate(`/attempt/${data._id}`);
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to initialize testing environment');
-    }
-  };
-
-  const handlePrepareEnvironment = (quizId) => {
-    setPreparingEnvironments((prev) => ({ ...prev, [quizId]: 'preparing' }));
-
-    setTimeout(() => {
-      setPreparingEnvironments((prev) => ({ ...prev, [quizId]: 'ready' }));
-    }, 4000);
-  };
-
-  const submitFeedback = async (e) => {
-    e.preventDefault();
-    if (!feedbackCategory) return alert('Please select a transmission category.');
-
-    setIsSubmittingFeedback(true);
-    try {
-      const payload = {
-        name: user.name,
-        email: user.email,
-        subject: `[${feedbackCategory.toUpperCase()}] Rating: ${feedbackRating}/5`,
-        message: feedbackMessage,
-      };
-      const res = await submitFeedbackApi(payload);
-      if (res.status === 200 || res.status === 201) {
-        alert('Transmission successful: Thank you for your feedback. Our team will review it.');
-        setActiveTab('dashboard');
-        setFeedbackCategory('');
-        setFeedbackRating(5);
-        setFeedbackMessage('');
+      try {
+        const session = await startQuizAttempt(deploymentId);
+        navigate(`/attempt/${session._id}`);
+      } catch (err) {
+        // 409: an attempt is already in progress and comes back in the body.
+        if (err.response?.status === 409 && err.response.data?._id) {
+          navigate(`/attempt/${err.response.data._id}`);
+          return;
+        }
+        notify('error', 'This quiz could not be opened', err.response?.data?.message || 'Check your connection and try again.');
+        load(['quizzes', 'attempts']);
       }
-    } catch (err) {
-      console.error('Feedback Error:', err);
-      alert(err.response?.data?.message || err.message || 'Failed to submit feedback.');
-    } finally {
-      setIsSubmittingFeedback(false);
-    }
+    });
   };
 
-  const trendData = useMemo(() => {
-    return completedAttempts.map((a, index) => ({
-      name: `Quiz ${index + 1}`,
-      score: a.score || 0,
-      title: a.quiz?.title || `Quiz ${index + 1}`,
-    }));
-  }, [completedAttempts]);
+  /** Checks the two things an exam needs from the device before it starts. */
+  const checkDevice = (quiz) => {
+    const result = { online: navigator.onLine, fullscreen: Boolean(document.fullscreenEnabled) };
+    setDeviceChecks((prev) => ({ ...prev, [quiz.deploymentId || quiz._id]: result }));
+    if (!result.online) notify('error', 'You are offline', 'Reconnect before the exam starts.');
+    else if (!result.fullscreen) notify('error', 'Full screen is not available', 'Exams run in full screen. Use a current version of Chrome, Edge or Firefox on a computer.');
+    else notify('success', 'Your device is ready', 'You are online and full screen works in this browser.');
+  };
 
   return {
     user,
+    notices,
     activeTab,
     setActiveTab,
-    preparingEnvironments,
-    feedbackCategory,
-    setFeedbackCategory,
-    feedbackRating,
-    setFeedbackRating,
-    feedbackMessage,
-    setFeedbackMessage,
-    isSubmittingFeedback,
-    quizzes,
-    attempts,
-    leaderboard,
-    notifications,
+    ...data,
+    status,
+    retry,
     completedAttempts,
-    totalAttempted,
-    avgScore,
-    myRank,
-    trendData,
-    handleStartQuiz,
-    handlePrepareEnvironment,
-    submitFeedback,
+    ownAttemptIds,
+    bestRank,
+    openQuiz,
+    checkDevice,
+    deviceChecks,
   };
 };

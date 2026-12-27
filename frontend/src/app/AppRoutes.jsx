@@ -10,6 +10,7 @@ import ErrorBoundary from '../components/layout/ErrorBoundary';
 import LoginPage from '../features/auth/pages/LoginPage';
 import RegisterPage from '../features/auth/pages/RegisterPage';
 import Layout from '../components/layout/Layout';
+import { PageLoader } from '../components/ui';
 import Dashboard from '../pages/Dashboard';
 import CandidateAttemptPage from '../features/exam/pages/CandidateAttemptPage';
 import AttemptResultPage from '../features/exam/pages/AttemptResultPage';
@@ -75,13 +76,7 @@ const router = createBrowserRouter([
 const AppRoutes = () => {
   const { loading } = useContext(AuthContext);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-50 via-white to-brand-50">
-        <div className="animate-pulse text-brand-500 font-semibold text-xl">Loading...</div>
-      </div>
-    );
-  }
+  if (loading) return <PageLoader />;
 
   return <RouterProvider router={router} />;
 };

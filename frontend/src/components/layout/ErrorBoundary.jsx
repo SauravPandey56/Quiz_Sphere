@@ -1,4 +1,6 @@
 import React from 'react';
+import QuizSphereLogo from '../logo/QuizSphereLogo';
+import { Button } from '../ui';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -19,23 +21,19 @@ class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
-      // You can render any custom fallback UI
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-slate-800 p-6">
-          <h1 className="text-3xl font-bold text-red-600 mb-4">Something went wrong.</h1>
-          <p className="text-slate-600 mb-6 text-center max-w-lg">
-            An unexpected error occurred in the application. Please try refreshing the page.
-          </p>
-          <div className="bg-white p-4 rounded bg-red-50 border border-red-200 text-red-800 w-full max-w-2xl overflow-auto text-sm">
-             <p className="font-bold">{this.state.error && this.state.error.toString()}</p>
-             <pre className="mt-2 text-xs opacity-80">{this.state.errorInfo && this.state.errorInfo.componentStack}</pre>
-          </div>
-          <button
-            onClick={() => window.location.reload()}
-            className="mt-6 px-6 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition"
-          >
-            Refresh Page
-          </button>
+        <div role="alert" className="mx-auto flex min-h-dvh max-w-2xl flex-col items-start justify-center px-6 py-10">
+          <QuizSphereLogo className="mb-12" />
+          <h1 className="font-serif text-headline">Something went wrong</h1>
+          <p className="mt-3 max-w-md text-base text-ink-2">This page hit an unexpected error. Refreshing usually fixes it; saved work is not affected.</p>
+          <Button variant="primary" className="mt-8" onClick={() => window.location.reload()}>Refresh page</Button>
+          <details className="mt-8 w-full">
+            <summary className="w-fit py-2 text-label text-muted">Technical details</summary>
+            <div className="mt-2 overflow-auto scroll-thin rounded-card bg-surface p-4 text-caption text-ink-2">
+              <p className="font-medium">{this.state.error && this.state.error.toString()}</p>
+              <pre className="mt-2">{this.state.errorInfo && this.state.errorInfo.componentStack}</pre>
+            </div>
+          </details>
         </div>
       );
     }

@@ -35,3 +35,28 @@ export const countActiveQuizzes = (quizzes) => {
   if (!Array.isArray(quizzes)) return 0;
   return quizzes.filter(isQuizActive).length;
 };
+
+/** Approval state of the question bank, as shown to examiners and admins. */
+export const QUIZ_STATUS_META = {
+  REVIEW: { label: 'In review', tone: 'warning' },
+  APPROVED: { label: 'Approved', tone: 'success' },
+  DRAFT: { label: 'Draft', tone: 'neutral' },
+};
+
+/** Exam phase for approved quizzes, from the server's `state` and pause flag. */
+export const examPhase = (q) => {
+  if (q.status !== 'APPROVED') return null;
+  if (q.state === 'LIVE') return q.isPaused ? 'PAUSED' : 'LIVE';
+  if (q.state === 'UPCOMING' || q.state === 'SCHEDULED') return q.isPaused ? 'PAUSED' : 'STARTING';
+  if (q.state === 'COMPLETED') return 'COMPLETED';
+  return q.startTime ? 'SCHEDULED' : 'UNSCHEDULED';
+};
+
+export const EXAM_PHASE_META = {
+  LIVE: { label: 'Live', tone: 'success' },
+  PAUSED: { label: 'Paused', tone: 'warning' },
+  STARTING: { label: 'Starting soon', tone: 'accent' },
+  SCHEDULED: { label: 'Scheduled', tone: 'accent' },
+  UNSCHEDULED: { label: 'Not scheduled', tone: 'neutral' },
+  COMPLETED: { label: 'Completed', tone: 'neutral' },
+};

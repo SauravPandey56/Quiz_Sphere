@@ -3,7 +3,7 @@ export function getBotResponse(message) {
 
   const responses = {
     greeting: [
-      "Hello 👋 Welcome to the Quiz Assistant. How can I help you today?",
+      "Hello, and welcome to the Quiz Assistant. How can I help you today?",
       "Hi there! I'm your interactive assistant. What can I do for you?",
       "Greetings! Are you looking for help with quizzes or your account?"
     ],
@@ -32,7 +32,7 @@ export function getBotResponse(message) {
       "I'm here to support you! Try asking me about 'quizzes', 'results', or 'login'."
     ],
     default: [
-      "I'm the Quiz Assistant 🤖. Ask me about quizzes, login, results, or navigation.",
+      "I'm the Quiz Assistant. Ask me about quizzes, login, results, or navigation.",
       "I didn't quite catch that. Could you ask about 'quizzes', 'results', or 'login'?",
       "I am an automated assistant. Let me know if you need help with your account or active tests!"
     ]

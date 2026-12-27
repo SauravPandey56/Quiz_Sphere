@@ -1,32 +1,26 @@
 import React, { useContext } from 'react';
-import { Outlet, Navigate, useLocation } from 'react-router-dom';
+import { Outlet, Navigate, ScrollRestoration, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import Chatbot from '../Chatbot';
 import Footer from './Footer';
+
+const FRAMED_ROLES = ['admin', 'examiner', 'candidate'];
 
 const Layout = () => {
   const { user } = useContext(AuthContext);
   const location = useLocation();
 
   if (!user) return <Navigate to="/login" />;
-  
-  const isAttemptScreen = location.pathname.includes('/attempt/');
 
-  // Admin, Examiner, Candidate — all use their own DashboardLayout via <Outlet />
-  if (user.role === 'admin' || user.role === 'examiner' || user.role === 'candidate') {
-    return (
-      <div className="min-h-screen bg-[var(--bg)] font-sans text-[var(--text)] flex overflow-hidden relative">
-        <Outlet />
-      </div>
-    );
-  }
+  // Each page brings its own frame: dashboards use AppShell, the exam and the
+  // question builder use focused full-screen layouts.
+  if (FRAMED_ROLES.includes(user.role)) return <><ScrollRestoration /><Outlet /></>;
 
   // Fallback layout for any other authenticated role (currently none)
+  const isAttemptScreen = location.pathname.includes('/attempt/');
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] font-sans text-[var(--text)]">
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Outlet />
-      </main>
+    <div className="min-h-dvh flex flex-col">
+      <main className="flex-1"><Outlet /></main>
       {!isAttemptScreen && <Footer />}
       {!isAttemptScreen && <Chatbot />}
     </div>

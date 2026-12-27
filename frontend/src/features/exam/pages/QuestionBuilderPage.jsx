@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useContext, useCallback, useRef } from 'react';
 import { useParams, useLocation, useNavigate, useBlocker } from 'react-router-dom';
-import { List, X, Loader2, AlertCircle } from 'lucide-react';
 import { AuthContext } from '../../auth/context/AuthContext';
 import { fetchQuizStatus } from '../services/examService';
 import { submitQuizForReview } from '../../examiner/services/examinerService';
@@ -11,11 +10,25 @@ import QuestionEditor from '../components/question-builder/QuestionEditor';
 import QuestionPreview from '../components/question-builder/QuestionPreview';
 import DeleteQuestionDialog from '../components/question-builder/DeleteQuestionDialog';
 import BulkImportDialog from '../components/question-builder/BulkImportDialog';
+import { Alert, Button, Dialog, EmptyState, Notices, PageLoader, cx } from '../../../components/ui';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { useNotices } from '../../../hooks/useNotices';
+import { usePageTitle } from '../../../hooks/usePageTitle';
 import {
   shouldBlockBuilderNavigation,
   resolveBlockedNavigation,
   getUnsavedChangesMessage,
 } from '../utils/unsavedChangesGuard';
+
+const DISCARD_CONFIRM = { title: 'Discard your changes?', confirmLabel: 'Discard', cancelLabel: 'Keep editing', tone: 'danger' };
+
+const BuilderUnavailable = ({ message, onBack }) => (
+  <main className="flex min-h-dvh items-center justify-center p-5">
+    <div className="w-full max-w-md">
+      <EmptyState title="The question builder could not open" description={message} action={<Button variant="primary" onClick={onBack}>Back to dashboard</Button>} />
+    </div>
+  </main>
+);
 
 const QuestionBuilderPage = () => {
   const { quizId } = useParams();
@@ -29,7 +42,11 @@ const QuestionBuilderPage = () => {
   const [quizLoading, setQuizLoading] = useState(!location.state?.quiz);
   const [quizError, setQuizError] = useState('');
   const [showPreview, setShowPreview] = useState(true);
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const notices = useNotices();
+  const { notify, requestConfirm } = notices;
+  const confirmDiscard = useCallback((message) => requestConfirm({ ...DISCARD_CONFIRM, message }), [requestConfirm]);
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   // Bulk import text lives here (not in the dialog) so closing and reopening
   // the dialog keeps it, and the leave-page guards can see it.
@@ -78,6 +95,7 @@ const QuestionBuilderPage = () => {
       allowNavigationRef.current = true;
       navigate('/');
     },
+    confirmDiscard,
   });
 
   // Guard unsaved edits (and pasted-but-not-imported questions) against router
@@ -109,8 +127,10 @@ const QuestionBuilderPage = () => {
     const key = blocker.location?.key ?? 'blocked';
     if (handledBlockKeyRef.current === key) return;
     handledBlockKeyRef.current = key;
-    resolveBlockedNavigation(blocker, (message) => window.confirm(message), unsavedMessage);
-  }, [blocker, unsavedMessage]);
+    confirmDiscard(unsavedMessage).then((leave) => resolveBlockedNavigation(blocker, () => leave));
+  }, [blocker, unsavedMessage, confirmDiscard]);
+
+  usePageTitle(quiz?.title || 'Question builder');
 
   // Protect unsaved changes against browser refresh or tab close
   useEffect(() => {
@@ -138,17 +158,17 @@ const QuestionBuilderPage = () => {
 
   // In-app "Back to Dashboard": the builder hook asks about question edits;
   // pasted import text is asked about here first. One question per kind of work.
-  const handleBack = () => {
+  const handleBack = async () => {
     if (builder.isBusy) return;
     if (importPending && !builder.isDirty) {
-      if (!window.confirm(getUnsavedChangesMessage({ importPending: true }))) return;
+      if (!(await confirmDiscard(getUnsavedChangesMessage({ importPending: true })))) return;
       setBulkImportText('');
       allowNavigationRef.current = true;
       navigate('/');
       return;
     }
     if (importPending && builder.isDirty) {
-      if (!window.confirm(unsavedMessage)) return;
+      if (!(await confirmDiscard(unsavedMessage))) return;
       allowNavigationRef.current = true;
       navigate('/');
       return;
@@ -156,87 +176,62 @@ const QuestionBuilderPage = () => {
     builder.handleRequestClose();
   };
 
-  const sidebarActionProps = {
-    isBusy: builder.isBusy,
-    isReordering: builder.isReordering,
-    copyOrigins: builder.copyOrigins,
-    onDuplicateQuestion: builder.handleDuplicateQuestion,
-    onReorder: builder.handleReorderQuestions,
-    onOpenBulkImport: () => setBulkImportOpen(true),
+  // Close the small-screen list after choosing something in it.
+  const fromList = (action) => (question) => {
+    setListOpen(false);
+    action(question);
   };
+  const questionList = (
+    <QuestionSidebar
+      questions={builder.questions}
+      showMarks={quiz?.markDistributionType === 'individual'}
+      selectedQuestionId={builder.selectedQuestionId}
+      isLoading={builder.isLoading}
+      isSaving={builder.isSaving}
+      isBusy={builder.isBusy}
+      isReordering={builder.isReordering}
+      isLocked={isLocked}
+      copyOrigins={builder.copyOrigins}
+      onSelectQuestion={fromList(builder.handleSelectQuestion)}
+      onAddNew={fromList(builder.handleStartNewQuestion)}
+      onDuplicateQuestion={fromList(builder.handleDuplicateQuestion)}
+      onOpenBulkImport={fromList(() => setBulkImportOpen(true))}
+      onDeleteQuestion={builder.requestDeleteQuestion}
+      onReorder={builder.handleReorderQuestions}
+    />
+  );
 
   const handleSubmitForReview = async () => {
     if (!quiz || builder.questions.length === 0 || isSubmittingReview) return;
     if (builder.isDirty) {
-      alert('Please save or discard your current question changes before submitting for review.');
+      notify('error', 'You have unsaved changes', 'Save or discard the current question before you submit the quiz.');
       return;
     }
-    if (!window.confirm('Submit this quiz for administrator approval?')) return;
+    const ok = await requestConfirm({
+      title: 'Submit for review?',
+      message: 'An administrator checks the quiz and approves it. Until then you can view the questions but not change them.',
+      confirmLabel: 'Submit for review',
+    });
+    if (!ok) return;
 
     setIsSubmittingReview(true);
     try {
       const updated = await submitQuizForReview(quiz.deploymentId || quiz._id);
       setQuiz(updated);
+      notify('success', 'Submitted for review', quiz.title);
     } catch (err) {
-      alert(err.response?.data?.message || 'Unable to submit quiz for review.');
+      notify('error', 'Could not submit the quiz', err.response?.data?.message || 'Check your connection and try again.');
     } finally {
       setIsSubmittingReview(false);
     }
   };
 
-  if (!canAuthor) {
-    return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-[var(--bg)] text-[var(--text)] p-6">
-        <div className="max-w-md w-full bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 text-center space-y-4">
-          <AlertCircle size={32} className="mx-auto text-red-500" />
-          <h1 className="text-lg font-bold">Could Not Open Question Builder</h1>
-          <p className="text-xs text-[var(--muted)]">
-            Only examiners and administrators can edit quiz questions.
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="px-4 py-2 rounded-xl bg-[var(--primary)] text-white text-xs font-bold"
-          >
-            Back to Dashboard
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (quizLoading) {
-    return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-[var(--bg)] text-[var(--text)]">
-        <div className="flex items-center gap-3 text-sm font-semibold text-[var(--primary)]">
-          <Loader2 size={20} className="animate-spin" />
-          Loading Question Builder...
-        </div>
-      </div>
-    );
-  }
-
-  if (quizError || !quiz) {
-    return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-[var(--bg)] text-[var(--text)] p-6">
-        <div className="max-w-md w-full bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 text-center space-y-4">
-          <AlertCircle size={32} className="mx-auto text-red-500" />
-          <h1 className="text-lg font-bold">Could Not Open Question Builder</h1>
-          <p className="text-xs text-[var(--muted)]">{quizError || 'Quiz not found.'}</p>
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="px-4 py-2 rounded-xl bg-[var(--primary)] text-white text-xs font-bold"
-          >
-            Back to Dashboard
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (!canAuthor) return <BuilderUnavailable message="Only examiners and administrators can edit quiz questions." onBack={() => navigate('/')} />;
+  if (quizLoading) return <PageLoader label="Opening the question builder" />;
+  if (quizError || !quiz) return <BuilderUnavailable message={quizError || 'Quiz not found.'} onBack={() => navigate('/')} />;
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[var(--bg)] text-[var(--text)]">
+    <div className="flex min-h-dvh w-full flex-col">
       <QuestionBuilderHeader
         quiz={quiz}
         questionCount={builder.questions.length}
@@ -251,156 +246,61 @@ const QuestionBuilderPage = () => {
         onSubmitForReview={handleSubmitForReview}
       />
 
-      {/* Mobile Question Navigation Trigger */}
-      <div className="lg:hidden px-4 pt-3 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => setMobileSidebarOpen(true)}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-semibold text-[var(--text)]"
-        >
-          <List size={15} className="text-[var(--primary)]" />
-          Questions ({builder.questions.length})
-        </button>
-      </div>
-
-      {/* Mobile Drawer */}
-      {mobileSidebarOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Question navigation drawer"
-          className="fixed inset-0 z-50 lg:hidden bg-black/50 backdrop-blur-sm flex"
-        >
-          <div className="w-80 max-w-[85vw] h-full bg-[var(--bg)] p-3 flex flex-col">
-            <div className="flex justify-end pb-2">
-              <button
-                type="button"
-                onClick={() => setMobileSidebarOpen(false)}
-                aria-label="Close question list"
-                className="p-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-[var(--text)]"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="flex-1 min-h-0">
-              <QuestionSidebar
-                questions={builder.questions}
-                selectedQuestionId={builder.selectedQuestionId}
-                isLoading={builder.isLoading}
-                isSaving={builder.isSaving}
-                isLocked={isLocked}
-                onSelectQuestion={(q) => {
-                  builder.handleSelectQuestion(q);
-                  setMobileSidebarOpen(false);
-                }}
-                onAddNew={() => {
-                  builder.handleStartNewQuestion();
-                  setMobileSidebarOpen(false);
-                }}
-                onDeleteQuestion={builder.requestDeleteQuestion}
-                {...sidebarActionProps}
-                onDuplicateQuestion={(q) => {
-                  builder.handleDuplicateQuestion(q);
-                  setMobileSidebarOpen(false);
-                }}
-                onOpenBulkImport={() => {
-                  setMobileSidebarOpen(false);
-                  setBulkImportOpen(true);
-                }}
-              />
-            </div>
-          </div>
-          <div className="flex-1" onClick={() => setMobileSidebarOpen(false)} />
-        </div>
-      )}
-
-      {/* Main 3-Zone Workspace */}
-      <main className="flex-1 w-full max-w-[1600px] mx-auto p-4 sm:p-6">
+      <main className="mx-auto w-full max-w-[1520px] flex-1 px-4 pb-12 pt-5 sm:px-6 lg:px-8 lg:pt-8">
         {builder.loadError && (
-          <div
-            role="alert"
-            className="mb-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold flex items-center justify-between gap-3"
-          >
-            <span>{builder.loadError}</span>
-            <button
-              type="button"
-              onClick={builder.fetchQuestions}
-              className="underline font-bold shrink-0"
-            >
-              Retry
-            </button>
-          </div>
+          <Alert tone="danger" className="mb-5" action={<Button size="sm" onClick={builder.fetchQuestions}>Try again</Button>}>{builder.loadError}</Alert>
         )}
+        {!isDesktop && <Button onClick={() => setListOpen(true)} className="mb-4 w-full sm:w-auto">All questions ({builder.questions.length})</Button>}
 
-        <div
-          className={`grid grid-cols-1 gap-6 items-start ${
-            showPreview
-              ? 'lg:grid-cols-[280px_minmax(0,1fr)_340px]'
-              : 'lg:grid-cols-[280px_minmax(0,1fr)]'
-          }`}
-        >
-          {/* Desktop Left Sidebar */}
-          <div className="hidden lg:block sticky top-24">
-            <QuestionSidebar
-              questions={builder.questions}
+        <div className={cx('grid grid-cols-1 items-start gap-8 lg:grid-cols-[300px_minmax(0,1fr)]', showPreview && 'xl:grid-cols-[300px_minmax(0,1fr)_380px]')}>
+          {isDesktop && (
+            <aside aria-label="Questions" className="sticky top-24 -mx-2 max-h-[calc(100dvh-7rem)] overflow-y-auto scroll-thin px-2 py-1 xl:row-span-2">
+              {questionList}
+            </aside>
+          )}
+          <div className="mx-auto w-full min-w-0 max-w-[820px]">
+            <QuestionEditor
+              quiz={quiz}
               selectedQuestionId={builder.selectedQuestionId}
-              isLoading={builder.isLoading}
+              selectedQuestionNumber={selectedQuestionNumber}
+              formData={builder.formData}
               isSaving={builder.isSaving}
+              isBusy={builder.isBusy}
+              isDirty={builder.isDirty}
               isLocked={isLocked}
-              onSelectQuestion={builder.handleSelectQuestion}
-              onAddNew={builder.handleStartNewQuestion}
-              onDeleteQuestion={builder.requestDeleteQuestion}
-              {...sidebarActionProps}
+              formError={builder.formError}
+              successMessage={builder.successMessage}
+              onTextChange={builder.handleTextChange}
+              onOptionChange={builder.handleOptionChange}
+              onAddOption={builder.handleAddOption}
+              onRemoveOption={builder.handleRemoveOption}
+              onSelectCorrectOption={builder.handleSelectCorrectOption}
+              onMarksChange={builder.handleMarksChange}
+              onNegativeMarksChange={builder.handleNegativeMarksChange}
+              onSubmit={builder.handleSubmit}
+              onDiscard={builder.handleDiscardChanges}
+              onDeleteSelected={() => {
+                const current = builder.questions.find((q) => q._id === builder.selectedQuestionId);
+                if (current) builder.requestDeleteQuestion(current);
+              }}
             />
           </div>
-
-          {/* Center Editor */}
-          <QuestionEditor
-            quiz={quiz}
-            selectedQuestionId={builder.selectedQuestionId}
-            selectedQuestionNumber={selectedQuestionNumber}
-            formData={builder.formData}
-            isSaving={builder.isSaving}
-            isBusy={builder.isBusy}
-            isDirty={builder.isDirty}
-            isLocked={isLocked}
-            formError={builder.formError}
-            successMessage={builder.successMessage}
-            onTextChange={builder.handleTextChange}
-            onOptionChange={builder.handleOptionChange}
-            onAddOption={builder.handleAddOption}
-            onRemoveOption={builder.handleRemoveOption}
-            onSelectCorrectOption={builder.handleSelectCorrectOption}
-            onMarksChange={builder.handleMarksChange}
-            onNegativeMarksChange={builder.handleNegativeMarksChange}
-            onSubmit={builder.handleSubmit}
-            onDiscard={builder.handleDiscardChanges}
-            onDeleteSelected={() => {
-              const current = builder.questions.find(
-                (q) => q._id === builder.selectedQuestionId
-              );
-              if (current) builder.requestDeleteQuestion(current);
-            }}
-          />
-
-          {/* Right Live Preview */}
           {showPreview && (
-            <div className="lg:sticky lg:top-24">
+            <div className="mx-auto w-full min-w-0 max-w-[820px] lg:col-start-2 xl:sticky xl:top-24 xl:col-start-3">
               <QuestionPreview
+                key={builder.selectedQuestionId || 'new'}
                 formData={builder.formData}
                 questionNumber={selectedQuestionNumber}
                 markDistributionType={quiz.markDistributionType}
                 quizTotalMarks={quiz.totalMarks}
-                totalQuestions={
-                  builder.selectedQuestionId
-                    ? builder.questions.length
-                    : builder.questions.length + 1
-                }
+                totalQuestions={builder.selectedQuestionId ? builder.questions.length : builder.questions.length + 1}
               />
             </div>
           )}
         </div>
       </main>
+
+      <Dialog open={listOpen && !isDesktop} onClose={() => setListOpen(false)} title="Questions" size="md">{questionList}</Dialog>
 
       <BulkImportDialog
         isOpen={bulkImportOpen && !isLocked}
@@ -418,6 +318,8 @@ const QuestionBuilderPage = () => {
         onCancel={builder.cancelDeleteQuestion}
         onConfirm={builder.confirmDeleteQuestion}
       />
+
+      <Notices notices={notices} />
     </div>
   );
 };
