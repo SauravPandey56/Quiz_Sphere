@@ -208,11 +208,13 @@ const RegisterPage = () => {
 
             {step === 'academic' && (
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field label="Course" required error={errors.course} className="sm:col-span-2">
-                  <SelectInput {...bind('course')} disabled={courseFieldState.disabled}>
-                    <option value="" disabled>{courseFieldState.placeholder}</option>
-                    {courses.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-                  </SelectInput>
+                <div className="sm:col-span-2">
+                  <Field label="Course" required error={errors.course}>
+                    <SelectInput {...bind('course')} disabled={courseFieldState.disabled}>
+                      <option value="" disabled>{courseFieldState.placeholder}</option>
+                      {courses.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                    </SelectInput>
+                  </Field>
                   {courseFieldState.message && (
                     <Alert
                       tone={coursesError ? 'danger' : 'warning'}
@@ -224,7 +226,7 @@ const RegisterPage = () => {
                       {courseFieldState.message}
                     </Alert>
                   )}
-                </Field>
+                </div>
                 <Field label="Campus" required error={errors.universityCampus} className="sm:col-span-2">
                   <SelectInput {...bind('universityCampus')}>
                     <option value="">Choose your campus</option>
